@@ -3,159 +3,250 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>frt - a small language that compiles to a single binary</title>
-<meta name="description" content="frt is a small, statically typed language: compiler, standard library, package manager, test runner and editor. Linux and Windows.">
+<title>frt - a small language that compiles to one binary</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141821'/%3E%3Crect x='9' y='9' width='14' height='14' rx='2' fill='%23c2410c'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#141821">
+<meta name="description" content="frt is a small statically typed language with a standard library, a package manager, a test runner and an editor. Linux and Windows.">
 <style>
   :root{
-    /* frt's own palette: warm paper, ink, burnt orange, deep teal */
-    --ink:#171a21;
-    --ink-soft:#39404f;
-    --muted:#6d7480;
-    --paper:#fbf8f3;
-    --paper-2:#f3efe6;
-    --line:#e3dccd;
+    --ink:#141821;
+    --ink-2:#333a49;
+    --muted:#6f7684;
+    --paper:#fcfaf6;
+    --card:#ffffff;
+    --line:#e9e3d7;
+    --line-2:#f1ece2;
     --accent:#c2410c;
     --accent-dark:#9a3412;
     --accent-soft:#fdf1e7;
-    --link:#0f6b63;
-    --link-hover:#0a4a45;
-    --code-bg:#f5f2ea;
-    --code-line:#e6e0d2;
-    --ok:#15803d;
+    --link:#0e6b62;
+    --link-hover:#0a4f49;
+    --code:#f8f5ef;
+    --radius:6px;
+    --hdr:60px;
+    --measure:70ch;
   }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--hdr) + 16px)}
   body{
     margin:0;background:var(--paper);color:var(--ink);
-    font:16px/1.66 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"Noto Sans","Noto Sans CJK SC",sans-serif;
+    font:16.5px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"Noto Sans","Noto Sans CJK SC",sans-serif;
+    font-feature-settings:"kern" 1;
+    -webkit-font-smoothing:antialiased;
   }
-  a{color:var(--link);text-decoration:none;border-bottom:1px solid rgba(15,107,99,.28)}
-  a:hover{color:var(--link-hover);border-bottom-color:var(--link-hover)}
+  a{color:var(--link);text-decoration:none}
+  a:hover{color:var(--link-hover);text-decoration:underline;text-underline-offset:2px}
   code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace}
-  .wrap{max-width:980px;margin:0 auto;padding:0 22px}
+  h1,h2,h3,h4{text-wrap:balance;margin:0}
+  p,li{text-wrap:pretty}
+  .container{max-width:1060px;margin:0 auto;padding:0 24px}
+  @media (max-width:640px){.container{padding:0 18px}}
 
-  header.top{background:var(--ink);color:#f8f5ef;border-bottom:3px solid var(--accent)}
-  header.top .wrap{display:flex;align-items:center;gap:14px;min-height:66px;flex-wrap:wrap}
-  .brand{color:#f8f5ef;font-size:27px;font-weight:700;letter-spacing:-.6px;line-height:1;border:0;display:flex;align-items:center;gap:9px}
-  .brand::before{content:"";width:11px;height:11px;background:var(--accent);display:inline-block;border-radius:1px}
-  .brand:hover{color:#fff;border:0}
-  .brand small{font-size:12.5px;font-weight:400;color:#b9b2a4;letter-spacing:.02em}
-  .langs{margin-left:auto;display:flex;gap:4px;font-size:13px}
-  .langs button{
-    background:transparent;border:1px solid #4a4f5c;color:#ddd7cb;
-    padding:4px 10px;border-radius:2px;cursor:pointer;font:inherit;font-size:12.5px
+  /* ---------- header ---------- */
+  .hdr{position:sticky;top:0;z-index:60;background:rgba(252,250,246,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .hdr-in{display:flex;align-items:center;gap:26px;height:var(--hdr)}
+  .brand{display:flex;align-items:baseline;gap:9px;color:var(--ink);font-size:23px;font-weight:700;letter-spacing:-.6px}
+  .brand:hover{color:var(--ink);text-decoration:none}
+  .brand .mark{width:10px;height:10px;background:var(--accent);border-radius:2px;display:inline-block;transform:translateY(-2px)}
+  .brand .sub{font-size:12.5px;font-weight:500;color:var(--muted);letter-spacing:.01em}
+  .nav{display:flex;gap:24px;margin-left:8px}
+  .nav a{color:var(--ink-2);font-size:14.5px;padding:4px 0;border-bottom:2px solid transparent}
+  .nav a:hover{color:var(--accent);border-bottom-color:var(--accent);text-decoration:none}
+  .nav a.on{color:var(--accent);border-bottom-color:var(--accent)}
+  .burger{
+    margin-left:auto;width:38px;height:34px;display:inline-flex;flex-direction:column;justify-content:center;gap:5px;
+    align-items:center;background:transparent;border:1px solid var(--line);border-radius:var(--radius);cursor:pointer;padding:0
   }
-  .langs button:hover{border-color:#8d8578;color:#fff;background:#242832}
-  .langs button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+  .burger:hover{border-color:#d6cdba;background:#fff}
+  .burger span{display:block;width:17px;height:1.8px;background:var(--ink-2);border-radius:2px;transition:transform .18s,opacity .18s}
+  .burger[aria-expanded="true"] span:nth-child(1){transform:translateY(6.8px) rotate(45deg)}
+  .burger[aria-expanded="true"] span:nth-child(2){opacity:0}
+  .burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-6.8px) rotate(-45deg)}
 
-  nav.bar{background:var(--paper-2);border-bottom:1px solid var(--line)}
-  nav.bar .wrap{display:flex;gap:24px;flex-wrap:wrap;padding:10px 22px}
-  nav.bar a{color:var(--ink-soft);font-size:14.5px;border:0;border-bottom:2px solid transparent;padding-bottom:2px}
-  nav.bar a:hover{color:var(--accent);border-bottom-color:var(--accent)}
-
-  main{padding:28px 0 10px}
-  h1{font-size:31px;line-height:1.22;margin:.2em 0 .55em;letter-spacing:-.5px;padding-bottom:14px;position:relative}
-  h1::after{content:"";position:absolute;left:0;bottom:0;width:70px;height:4px;background:var(--accent)}
-  h2{font-size:22px;margin:2.1em 0 .6em;padding-left:13px;border-left:5px solid var(--accent);line-height:1.3}
-  h3{font-size:17.5px;margin:1.6em 0 .3em}
-  p{margin:.62em 0}
-  ul,ol{margin:.6em 0 .9em;padding-left:1.45em}
-  li{margin:.26em 0}
-  li::marker{color:var(--accent)}
-  .lead{font-size:18px;color:var(--ink-soft)}
-
-  .hero{padding:8px 0 4px}
-  .cta{display:flex;gap:10px;flex-wrap:wrap;margin:1.1em 0 .5em}
-  .btn{display:inline-block;background:var(--accent);color:#fff;padding:10px 19px;border-radius:2px;font-size:15px;border:1px solid var(--accent)}
-  .btn:hover{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff}
-  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink-soft)}
-  .btn.ghost:hover{background:var(--ink);color:#f8f5ef;border-color:var(--ink)}
-
-  pre.code{
-    background:var(--code-bg);border:1px solid var(--code-line);border-left:4px solid var(--accent);
-    padding:13px 15px;overflow:auto;font-size:13.5px;line-height:1.52;border-radius:2px;margin:.95em 0;color:#20242c
+  .menu{position:absolute;right:24px;top:calc(var(--hdr) + 8px);width:300px;background:var(--card);
+    border:1px solid var(--line);border-radius:10px;box-shadow:0 16px 40px rgba(20,24,33,.13);padding:14px 16px 16px;display:none}
+  .menu.open{display:block;animation:pop .14s ease-out}
+  @keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .menu-label{font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:0 0 8px}
+  .menu-label + .menu-label{margin-top:16px}
+  .menu-links{display:flex;flex-direction:column;gap:2px;margin-bottom:4px}
+  .menu-links a{color:var(--ink-2);font-size:14.5px;padding:7px 8px;border-radius:5px}
+  .menu-links a:hover{background:var(--accent-soft);color:var(--accent-dark);text-decoration:none}
+  .menu-langs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .menu-langs button{
+    font:inherit;font-size:13px;padding:8px 6px;background:#fff;color:var(--ink-2);text-align:center;
+    border:1px solid var(--line);border-radius:5px;cursor:pointer;text-align:left
   }
-  p code,li code,td code,.note code{
-    background:#efeade;border:1px solid #e2dbca;border-radius:2px;padding:1px 5px;font-size:12.8px;color:#2a2f39
-  }
-  .note{background:var(--accent-soft);border-left:4px solid var(--accent);padding:11px 15px;margin:1em 0;font-size:14.7px}
+  .menu-langs button:hover{border-color:#d6cdba}
+  .menu-langs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+
+  /* ---------- sections ---------- */
+  main{padding:34px 0 8px}
+  section{scroll-margin-top:calc(var(--hdr) + 18px)}
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin:0 0 14px}
+  .kicker b{font-weight:600;color:var(--accent-dark);background:var(--accent-soft);border:1px solid #f4dccb;border-radius:20px;padding:2px 10px;font-size:12px}
+  h1{font-size:clamp(27px,4.1vw,35px);line-height:1.2;letter-spacing:-.7px;max-width:26ch}
+  .lead{font-size:17.5px;line-height:1.65;color:var(--ink-2);max-width:62ch;margin:14px 0 0}
+  .cta{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 0}
+  .btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;padding:10px 18px;border-radius:var(--radius);font-size:14.8px;font-weight:500;border:1px solid var(--accent)}
+  .btn:hover{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff;text-decoration:none}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid #d8d0be}
+  .btn.ghost:hover{background:var(--ink);border-color:var(--ink);color:#fcfaf6}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:26px 0 0;overflow:hidden}
+  .panel .cap{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line-2);background:#fdfbf7;font-size:12.5px;color:var(--muted)}
+  .panel .cap .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  .panel pre{margin:0;padding:16px 16px 18px;overflow:auto;font-size:13.2px;line-height:1.6;color:#20242c;background:var(--code)}
+
+  .section{padding:52px 0 6px;border-top:1px solid var(--line);margin-top:52px}
+  .section > .head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .section h2{font-size:23px;letter-spacing:-.3px}
+  .section .head p{margin:0;color:var(--muted);font-size:14.5px;max-width:66ch}
+
+  /* ---------- learning: sticky contents + lessons ---------- */
+  .cols{display:grid;grid-template-columns:228px minmax(0,1fr);gap:46px;align-items:start;margin-top:26px}
+  .side{position:sticky;top:calc(var(--hdr) + 22px);max-height:calc(100vh - var(--hdr) - 46px);overflow:auto;padding-right:6px}
+  .side-label{font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:0 0 10px}
+  .side ol{list-style:none;margin:0;padding:0;counter-reset:toc}
+  .side li{margin:0}
+  .side a{display:flex;gap:9px;font-size:13.8px;line-height:1.45;color:var(--ink-2);padding:5px 8px;border-radius:5px;border-left:2px solid transparent}
+  .side a:hover{background:#fff;color:var(--ink);text-decoration:none}
+  .side a.active{color:var(--accent-dark);background:var(--accent-soft);border-left-color:var(--accent);font-weight:600}
+  .side a .n{color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 1.1em}
+  .side a.active .n{color:var(--accent)}
+
+  .lessons{min-width:0}
+  .lesson{padding:0 0 34px 0;margin:0 0 34px;border-bottom:1px solid var(--line-2);scroll-margin-top:calc(var(--hdr) + 18px)}
+  .lesson:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+  .lesson h3{display:flex;align-items:baseline;gap:10px;font-size:18.5px;line-height:1.35;letter-spacing:-.2px;margin:0 0 10px}
+  .lesson h3 .n{flex:0 0 auto;font-size:12.5px;font-weight:700;color:var(--accent-dark);background:var(--accent-soft);
+    border:1px solid #f4dccb;border-radius:5px;padding:2px 7px;font-variant-numeric:tabular-nums}
+  .lesson p,.lesson ul,.lesson ol{max-width:var(--measure)}
+  .lesson p{margin:.6em 0}
+  .lesson ul,.lesson ol{margin:.55em 0 .8em;padding-left:1.3em}
+  .lesson li{margin:.24em 0}
+  .lesson li::marker{color:var(--accent)}
+  .lesson strong{font-weight:650}
+
+  pre.code{margin:12px 0;background:var(--code);border:1px solid var(--line);border-radius:var(--radius);
+    padding:13px 15px;overflow:auto;font-size:13px;line-height:1.62;color:#20242c;max-width:100%}
+  p code,li code,td code,.note code{background:#f1ece1;border:1px solid #e6dfd0;border-radius:3px;padding:1px 5px;font-size:12.7px;color:#252a33}
+  .note{background:var(--accent-soft);border:1px solid #f2ddcc;border-left:3px solid var(--accent);border-radius:0 var(--radius) var(--radius) 0;
+    padding:11px 14px;margin:14px 0;font-size:14.6px;max-width:var(--measure)}
   .note strong{color:var(--accent-dark)}
 
-  .toc{border:1px solid var(--line);background:var(--paper-2);padding:13px 17px;border-radius:2px;margin:1.2em 0 2.1em}
-  .toc h3{margin:.1em 0 .5em;font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
-  .toc ol{margin:0;padding-left:1.3em;columns:2;column-gap:36px}
-  .toc li{margin:.18em 0;font-size:14.8px;break-inside:avoid}
-  .toc a{border:0}
-  @media (max-width:640px){.toc ol{columns:1}}
-
-  .lesson{margin:0 0 2.3em}
-  .lesson h3{font-size:19px;margin:.2em 0 .5em;color:var(--ink)}
-  .lesson .num{color:var(--accent);font-weight:700;margin-right:9px;font-variant-numeric:tabular-nums}
-
-  table{border-collapse:collapse;width:100%;margin:1em 0;font-size:14.6px}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.2px}
   th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
-  th{background:var(--paper-2);font-weight:600}
+  th{background:#fdfbf7;font-weight:600}
 
-  #release{border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:2px;padding:4px 18px 18px;margin:1em 0;background:#fff}
-  .rel-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:12px 0 10px;margin-bottom:6px}
-  .rel-head .name{font-size:19px;font-weight:600}
-  .rel-head .tag{font-family:ui-monospace,monospace;background:var(--accent-soft);border:1px solid #f0d3bb;border-radius:2px;padding:1px 7px;font-size:13px;color:var(--accent-dark)}
-  .rel-head .date{color:var(--muted);font-size:13.5px;margin-left:auto;font-variant-numeric:tabular-nums}
-  .rel-body h4{font-size:16px;margin:1.2em 0 .3em}
-  .status{font-size:13.5px;color:var(--muted);padding:8px 0 2px}
+  /* ---------- innovations ---------- */
+  .release{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:20px}
+  .rel-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line-2);background:#fdfbf7}
+  .rel-head .name{font-size:16.5px;font-weight:650}
+  .rel-head .tag{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--accent-dark);background:var(--accent-soft);border:1px solid #f4dccb;border-radius:20px;padding:1px 9px}
+  .rel-head .date{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .rel-head .gh{margin-left:auto;font-size:13.5px}
+  .rel-body{padding:6px 18px 18px}
+  .rel-body p,.rel-body li{max-width:var(--measure)}
+  .rel-body h4{font-size:15.5px;margin:1.3em 0 .35em}
+  .status{font-size:12.8px;color:var(--muted);margin:10px 0 0}
 
-  .downloads{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:1em 0}
-  .dl{border:1px solid var(--line);border-radius:2px;padding:12px 14px;background:#fff}
-  .dl .t{font-weight:600;font-size:14.6px}
-  .dl .s{color:var(--muted);font-size:13px;margin:.2em 0 .5em}
-  .dl a.small{font-size:13px}
-  .dl:hover{border-color:#cdbfa6}
+  .downloads{display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:12px;margin:18px 0 0}
+  .dl{border:1px solid var(--line);border-radius:8px;padding:13px 15px;background:var(--card);display:flex;flex-direction:column;gap:3px}
+  .dl:hover{border-color:#dbd2bf;box-shadow:0 2px 10px rgba(20,24,33,.05)}
+  .dl .t{font-weight:600;font-size:14.4px}
+  .dl .s{color:var(--muted);font-size:12.8px}
+  .dl .row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px}
+  .dl .row a{font-size:13.2px;word-break:break-all}
+  .dl .row .sz{font-size:12.2px;color:var(--muted);white-space:nowrap}
+  .more{margin:16px 0 0;font-size:14px}
 
-  footer{border-top:1px solid var(--line);margin-top:44px;padding:18px 0 44px;color:var(--muted);font-size:13.5px;background:var(--paper-2)}
-  footer .wrap{display:flex;gap:18px;flex-wrap:wrap}
-  footer a{color:var(--muted);border-bottom:1px dotted #bdb5a4}
-  footer a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+  /* ---------- footer ---------- */
+  footer{border-top:1px solid var(--line);background:#faf7f1;margin-top:60px;padding:26px 0 40px}
+  .foot{display:flex;gap:28px;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;font-size:13.5px;color:var(--muted)}
+  .foot .fbrand{color:var(--ink);font-weight:600;display:flex;align-items:center;gap:8px}
+  .foot .fbrand i{width:8px;height:8px;background:var(--accent);border-radius:2px;display:inline-block}
+  .foot .links{display:flex;gap:18px;flex-wrap:wrap}
+  .foot a{color:var(--muted)}
+  .foot a:hover{color:var(--accent)}
+
+  @media (max-width:900px){
+    .nav{display:none}
+  }
+  @media (max-width:820px){
+    .cols{grid-template-columns:1fr;gap:22px}
+    .side{position:static;max-height:none;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:14px 16px}
+    .side ol{columns:2;column-gap:20px}
+    .menu{left:18px;right:18px;width:auto}
+  }
+  @media (max-width:520px){
+    .side ol{columns:1}
+    h1{max-width:none}
+  }
 </style>
 </head>
 <body>
 
-<header class="top" id="top">
-  <div class="wrap">
-    <a class="brand" href="#top">frt <small id="tagline"></small></a>
-    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+<header class="hdr" id="top">
+  <div class="container hdr-in">
+    <a class="brand" href="#top"><span class="mark"></span>frt<span class="sub" id="tagline"></span></a>
+    <nav class="nav" id="nav">
+      <a href="#learning" data-nav="learning" id="navLearning"></a>
+      <a href="#innovations" data-nav="innovations" id="navInnovations"></a>
+      <a href="https://github.com/beyip/frt-packages" rel="noopener" id="navPackages"></a>
+      <a href="https://github.com/beyip/frt/releases" rel="noopener" id="navDownloads"></a>
+    </nav>
+    <button class="burger" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+  <div class="menu" id="menu" role="dialog" aria-label="Menu">
+    <p class="menu-label" id="menuSections"></p>
+    <div class="menu-links">
+      <a href="#learning" id="mLearning"></a>
+      <a href="#innovations" id="mInnovations"></a>
+      <a href="https://github.com/beyip/frt-packages" rel="noopener" id="mPackages"></a>
+      <a href="https://github.com/beyip/frt/releases" rel="noopener" id="mDownloads"></a>
+    </div>
+    <p class="menu-label" id="menuLanguage"></p>
+    <div class="menu-langs" id="menuLangs" role="group" aria-label="Language"></div>
   </div>
 </header>
 
-<nav class="bar">
-  <div class="wrap">
-    <a href="#learning" id="navLearning"></a>
-    <a href="#innovations" id="navInnovations"></a>
-    <a href="https://github.com/beyip/frt-packages" id="navPackages" rel="noopener"></a>
-    <a href="https://github.com/beyip/frt/releases" id="navDownloads" rel="noopener"></a>
-  </div>
-</nav>
-
-<main class="wrap">
+<main class="container">
   <section class="hero">
+    <p class="kicker" id="kicker"></p>
     <h1 id="heroTitle"></h1>
     <p class="lead" id="heroLead"></p>
     <div class="cta">
       <a class="btn" id="heroDownload" href="https://github.com/beyip/frt/releases" rel="noopener"></a>
       <a class="btn ghost" id="heroLearn" href="#learning"></a>
     </div>
-    <pre class="code" id="heroCode"></pre>
+    <div class="panel">
+      <div class="cap"><span class="dot"></span>main.frt</div>
+      <pre id="heroCode"></pre>
+    </div>
   </section>
 
-  <section id="learning">
-    <h2 id="learningTitle"></h2>
-    <p id="learningIntro"></p>
-    <div class="toc"><h3 id="tocTitle"></h3><ol id="tocList"></ol></div>
-    <div id="lessons"></div>
+  <section id="learning" class="section">
+    <div class="head">
+      <h2 id="learningTitle"></h2>
+    </div>
+    <p class="lead" style="font-size:15.5px;margin-top:4px" id="learningIntro"></p>
+    <div class="cols">
+      <aside class="side">
+        <p class="side-label" id="tocTitle"></p>
+        <ol id="tocList"></ol>
+      </aside>
+      <div class="lessons" id="lessons"></div>
+    </div>
   </section>
 
-  <section id="innovations">
-    <h2 id="innovationsTitle"></h2>
-    <p id="innovationsIntro"></p>
+  <section id="innovations" class="section">
+    <div class="head">
+      <h2 id="innovationsTitle"></h2>
+    </div>
+    <p class="lead" style="font-size:15.5px;margin-top:4px" id="innovationsIntro"></p>
     <p class="status" id="releaseStatus"></p>
     <div id="release"></div>
     <div id="downloadList"></div>
@@ -163,11 +254,17 @@
 </main>
 
 <footer>
-  <div class="wrap">
-    <span id="footLeft"></span>
-    <a href="https://github.com/beyip/frt" rel="noopener">github.com/beyip/frt</a>
-    <a href="https://github.com/beyip/frt-packages" rel="noopener">frt-packages</a>
-    <a href="https://github.com/beyip/frt/releases" rel="noopener">releases</a>
+  <div class="container foot">
+    <div>
+      <p class="fbrand"><i></i>frt</p>
+      <p style="margin:6px 0 0;max-width:34ch" id="footLeft"></p>
+    </div>
+    <div class="links">
+      <a href="https://github.com/beyip/frt" rel="noopener">github.com/beyip/frt</a>
+      <a href="https://github.com/beyip/frt-packages" rel="noopener">frt-packages</a>
+      <a href="https://github.com/beyip/frt-tk" rel="noopener">frt-tk</a>
+      <a href="https://github.com/beyip/frt/releases" rel="noopener">releases</a>
+    </div>
   </div>
 </footer>
 
@@ -1043,12 +1140,22 @@ d6ec9344a76741f94e0ee09bde83c28f5dd6cda808b85a8fa897606cfc3904e9  frt-1.0.0-linu
  ]
 };
 
+/* ------------------------------------------------------------------ extra strings */
+
+const EXTRA = {
+  en: { menu_sections: "Sections", menu_language: "Language", kicker_version: "version", github: "GitHub", files: "Files", on_page: "Contents" },
+  tr: { menu_sections: "Bölümler", menu_language: "Dil", kicker_version: "sürüm", github: "GitHub", files: "Dosyalar", on_page: "İçindekiler" },
+  zh: { menu_sections: "栏目", menu_language: "语言", kicker_version: "版本", github: "GitHub", files: "文件", on_page: "目录" }
+};
+for (const code of Object.keys(EXTRA)) Object.assign(UI[code], EXTRA[code]);
+
 /* ------------------------------------------------------------------ state */
 
-let lang = (localStorage.getItem("frt-lang") || (navigator.language || "en").slice(0,2));
+let lang = localStorage.getItem("frt-lang") || (navigator.language || "en").slice(0, 2);
 if (!UI[lang]) lang = "en";
 
-const t = (key) => (UI[lang] && UI[lang][key]) || UI.en[key] || key;
+const t = (key) => (UI[lang] && UI[lang][key]) || UI.en[key] || "";
+const L = (lesson) => lesson[lang] || lesson.en;
 
 /* ------------------------------------------------------------------ markdown */
 
@@ -1057,15 +1164,16 @@ function escapeHtml(s){
 }
 
 function inline(s){
-  s = s.replace(/`([^`]+)`/g, (m,a)=> "<code>"+escapeHtml(a)+"</code>");
+  s = s.replace(/`([^`]+)`/g, (m, a) => "<code>" + escapeHtml(a) + "</code>");
   s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m,a,b)=> '<a href="'+escapeHtml(b)+'" rel="noopener">'+a+"</a>");
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, a, b) => '<a href="' + escapeHtml(b) + '" rel="noopener">' + a + "</a>");
   return s;
 }
 
 function markdown(md){
-  const lines = md.replace(/\r\n/g,"\n").split("\n");
-  let out = [], i = 0, inList = false, inNum = false;
+  const lines = md.replace(/\r\n/g, "\n").split("\n");
+  const out = [];
+  let i = 0, inList = false, inNum = false;
 
   const closeLists = () => {
     if (inList){ out.push("</ul>"); inList = false; }
@@ -1081,69 +1189,95 @@ function markdown(md){
       i++;
       while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
       i++;
-      out.push('<pre class="code">'+escapeHtml(buf.join("\n"))+"</pre>");
+      out.push('<pre class="code">' + escapeHtml(buf.join("\n")) + "</pre>");
       continue;
     }
-
     if (/^\s*$/.test(line)){ closeLists(); i++; continue; }
 
     const h = line.match(/^(#{1,4})\s+(.*)$/);
-    if (h){ closeLists(); const lvl = Math.min(6, h[1].length + 3); out.push("<h"+lvl+">"+inline(h[2])+"</h"+lvl+">"); i++; continue; }
+    if (h){ closeLists(); const lvl = Math.min(6, h[1].length + 3); out.push("<h" + lvl + ">" + inline(h[2]) + "</h" + lvl + ">"); i++; continue; }
 
     if (/^(\*\*\*|---|___)\s*$/.test(line)){ closeLists(); out.push("<hr>"); i++; continue; }
 
     if (/^\s*[-*]\s+/.test(line)){
       if (inNum){ out.push("</ol>"); inNum = false; }
       if (!inList){ out.push("<ul>"); inList = true; }
-      out.push("<li>"+inline(line.replace(/^\s*[-*]\s+/,""))+"</li>");
+      out.push("<li>" + inline(line.replace(/^\s*[-*]\s+/, "")) + "</li>");
       i++; continue;
     }
-
     if (/^\s*\d+[.)]\s+/.test(line)){
       if (inList){ out.push("</ul>"); inList = false; }
       if (!inNum){ out.push("<ol>"); inNum = true; }
-      out.push("<li>"+inline(line.replace(/^\s*\d+[.)]\s+/,""))+"</li>");
+      out.push("<li>" + inline(line.replace(/^\s*\d+[.)]\s+/, "")) + "</li>");
       i++; continue;
     }
-
     if (/^\|/.test(line) && i + 1 < lines.length && /^\|[\s:|-]+\|$/.test(lines[i+1].trim())){
       closeLists();
-      const cells = (row) => row.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(c=>c.trim());
+      const cells = (row) => row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
       const head = cells(line);
       i += 2;
       const rows = [];
       while (i < lines.length && /^\|/.test(lines[i])) rows.push(cells(lines[i++]));
-      out.push("<table><thead><tr>"+head.map(c=>"<th>"+inline(c)+"</th>").join("")+"</tr></thead><tbody>"
-        + rows.map(r=>"<tr>"+r.map(c=>"<td>"+inline(c)+"</td>").join("")+"</tr>").join("")+"</tbody></table>");
+      out.push("<table><thead><tr>" + head.map(c => "<th>" + inline(c) + "</th>").join("") + "</tr></thead><tbody>"
+        + rows.map(r => "<tr>" + r.map(c => "<td>" + inline(c) + "</td>").join("") + "</tr>").join("") + "</tbody></table>");
       continue;
     }
-
     closeLists();
-    out.push("<p>"+inline(line)+"</p>");
+    out.push("<p>" + inline(line) + "</p>");
     i++;
   }
   closeLists();
   return out.join("\n");
 }
 
+/* ------------------------------------------------------------------ the menu */
+
+const burger = document.getElementById("burger");
+const menu = document.getElementById("menu");
+
+function setMenu(open){
+  menu.classList.toggle("open", open);
+  burger.setAttribute("aria-expanded", open ? "true" : "false");
+}
+burger.addEventListener("click", (e) => {
+  e.stopPropagation();
+  setMenu(!menu.classList.contains("open"));
+});
+document.addEventListener("click", (e) => {
+  if (menu.classList.contains("open") && !menu.contains(e.target) && e.target !== burger) setMenu(false);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+menu.addEventListener("click", (e) => { if (e.target.tagName === "A") setMenu(false); });
+
 /* ------------------------------------------------------------------ render */
 
 function bytes(n){
   if (!n) return "";
   if (n < 1024) return n + " B";
-  if (n < 1024*1024) return (n/1024).toFixed(0) + " kB";
-  return (n/1024/1024).toFixed(1) + " MB";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + " kB";
+  return (n / 1024 / 1024).toFixed(1) + " MB";
 }
 
-function renderStatic(){
+let observer = null;
+
+function render(){
   document.documentElement.lang = lang;
   document.title = t("hero_title");
 
-  document.getElementById("tagline").textContent = " " + t("tagline");
-  document.getElementById("navLearning").textContent = t("nav_learning");
-  document.getElementById("navInnovations").textContent = t("nav_innovations");
-  document.getElementById("navPackages").textContent = t("nav_packages");
-  document.getElementById("navDownloads").textContent = t("nav_downloads");
+  document.getElementById("tagline").textContent = " · " + t("tagline");
+  ["Learning","Innovations","Packages","Downloads"].forEach((key, n) => {
+    const id = ["navLearning","navInnovations","navPackages","navDownloads"][n];
+    document.getElementById(id).textContent = t("nav_" + key.toLowerCase());
+  });
+  document.getElementById("mLearning").textContent = t("nav_learning");
+  document.getElementById("mInnovations").textContent = t("nav_innovations");
+  document.getElementById("mPackages").textContent = t("nav_packages");
+  document.getElementById("mDownloads").textContent = t("nav_downloads");
+  document.getElementById("menuSections").textContent = t("menu_sections");
+  document.getElementById("menuLanguage").textContent = t("menu_language");
+
+  document.getElementById("kicker").innerHTML =
+    "<b>" + (current.tag || "v1.0.0") + "</b><span>" + t("kicker_version") + "</span>";
 
   document.getElementById("heroTitle").textContent = t("hero_title");
   document.getElementById("heroLead").textContent = t("hero_lead");
@@ -1153,91 +1287,111 @@ function renderStatic(){
 
   document.getElementById("learningTitle").textContent = t("learning_title");
   document.getElementById("learningIntro").textContent = t("learning_intro");
-  document.getElementById("tocTitle").textContent = t("toc_title");
+  document.getElementById("tocTitle").textContent = t("on_page");
 
-  const toc = document.getElementById("tocList");
-  toc.innerHTML = LESSONS.map((l, n) =>
-    '<li><a href="#lesson-'+l.id+'">'+(l[lang]||l.en).h+"</a></li>").join("");
+  document.getElementById("tocList").innerHTML = LESSONS.map((l, n) =>
+    '<li><a href="#lesson-' + l.id + '" data-toc="' + l.id + '"><span class="n">' + (n + 1) + "</span>"
+    + L(l).h + "</a></li>").join("");
 
   document.getElementById("lessons").innerHTML = LESSONS.map((l, n) => {
-    let body = (l[lang]||l.en).p;
-    body = body.replace(/\{\{code:([a-zA-Z]+)\}\}/g, (m, key) =>
-      "<pre class=\"code\">"+escapeHtml(CODE[key] || "")+"</pre>");
-    if (l.code && l.code.length && !/\{\{code:/.test((l[lang]||l.en).p)){
-      body += l.code.map(key => "<pre class=\"code\">"+escapeHtml(CODE[key]||"")+"</pre>").join("");
+    const src = L(l).p;
+    let body = src.replace(/\{\{code:([a-zA-Z]+)\}\}/g, (m, key) =>
+      '<pre class="code">' + escapeHtml(CODE[key] || "") + "</pre>");
+    if (l.code && l.code.length && !/\{\{code:/.test(src)){
+      body += l.code.map(key => '<pre class="code">' + escapeHtml(CODE[key] || "") + "</pre>").join("");
     }
-    return '<div class="lesson" id="lesson-'+l.id+'"><h3><span class="num">'+(n+1)+".</span>"
-      +(l[lang]||l.en).h+"</h3>"+body+"</div>";
+    return '<article class="lesson" id="lesson-' + l.id + '"><h3><span class="n">' + (n + 1) + "</span>"
+      + L(l).h + "</h3>" + body + "</article>";
   }).join("");
 
   document.getElementById("innovationsTitle").textContent = t("innovations_title");
   document.getElementById("innovationsIntro").textContent = t("innovations_intro");
   document.getElementById("footLeft").textContent = t("foot");
 
-  document.getElementById("langs").innerHTML = LANGS.map(([code,label]) =>
-    '<button type="button" data-lang="'+code+'" aria-pressed="'+(code===lang)+'">'+label+"</button>").join("");
-  document.querySelectorAll("#langs button").forEach(b =>
+  document.getElementById("menuLangs").innerHTML = LANGS.map(([code, label]) =>
+    '<button type="button" data-lang="' + code + '" aria-pressed="' + (code === lang) + '">' + label + "</button>").join("");
+  document.querySelectorAll("#menuLangs button").forEach(b =>
     b.addEventListener("click", () => {
       const at = window.scrollY;
       lang = b.dataset.lang;
       localStorage.setItem("frt-lang", lang);
-      renderStatic();
+      render();
       showRelease(current);
       window.scrollTo(0, at);
+      setMenu(false);
     }));
+
+  watchLessons();
 }
+
+function watchLessons(){
+  if (observer) observer.disconnect();
+  const links = {};
+  document.querySelectorAll('#tocList a').forEach(a => { links[a.dataset.toc] = a; });
+  observer = new IntersectionObserver((entries) => {
+    entries.forEach(en => {
+      const id = en.target.id.replace("lesson-", "");
+      const link = links[id];
+      if (!link) return;
+      if (en.isIntersecting){
+        Object.values(links).forEach(a => a.classList.remove("active"));
+        link.classList.add("active");
+      }
+    });
+  }, {rootMargin: "-72px 0px -68% 0px", threshold: 0});
+  document.querySelectorAll(".lesson").forEach(el => observer.observe(el));
+}
+
+/* ------------------------------------------------------------------ the release */
+
+let current = FALLBACK;
 
 function assetByName(assets, name){
   return (assets || []).find(a => a.name === name);
 }
 
 function showRelease(rel){
-  const body = rel.body || "";
-  document.getElementById("release").innerHTML =
-    '<div class="rel-head"><span class="name">'+(rel.name || rel.tag || "frt")+"</span>"
-    + '<span class="tag">'+(rel.tag || "")+"</span>"
-    + '<span class="date">'+(rel.date || "")+"</span></div>"
-    + '<div class="rel-body">'+markdown(body)+"</div>";
-
   const assets = rel.assets || [];
   const pick = (n) => assetByName(assets, n);
-  const a = {
-    linux: pick("frt-1.0.0-linux-x86_64.run"),
-    setup: pick("frt-1.0.0-windows-x86_64-setup.exe"),
-    zip: pick("frt-1.0.0-windows-x86_64.zip"),
-    exe: pick("frt.exe"),
-    sums: pick("SHA256SUMS.txt")
-  };
+
+  document.getElementById("release").innerHTML =
+    '<div class="release"><div class="rel-head"><span class="name">' + (rel.name || rel.tag || "frt") + "</span>"
+    + (rel.tag ? '<span class="tag">' + rel.tag + "</span>" : "")
+    + (rel.date ? '<span class="date">' + rel.date + "</span>" : "")
+    + '<a class="gh" href="https://github.com/beyip/frt/releases" rel="noopener">' + t("github") + " →</a></div>"
+    + '<div class="rel-body">' + markdown(rel.body || "") + "</div></div>";
+
   const box = (title, sub, asset, label) => {
     if (!asset) return "";
-    return '<div class="dl"><div class="t">'+title+'</div><div class="s">'+sub+"</div>"
-      + '<a class="small" href="'+escapeHtml(asset.url)+'">'+(label||asset.name)+"</a>"
-      + (asset.size ? ' <span class="s">('+bytes(asset.size)+")</span>" : "") + "</div>";
+    return '<div class="dl"><span class="t">' + title + '</span><span class="s">' + sub + "</span>"
+      + '<div class="row"><a href="' + escapeHtml(asset.url) + '">' + (label || asset.name) + "</a>"
+      + (asset.size ? '<span class="sz">' + bytes(asset.size) + "</span>" : "") + "</div></div>";
   };
-  const html = '<h3>'+t("downloads_title")+"</h3><div class=\"downloads\">"
-    + box(t("linux"), t("linux_sub"), a.linux)
-    + box(t("windows"), t("windows_sub"), a.setup)
-    + box(t("winzip"), t("winzip_sub"), a.zip)
-    + box(t("exe"), t("exe_sub"), a.exe)
-    + box(t("sums"), "sha256", a.sums)
-    + "</div><p><a href=\"https://github.com/beyip/frt/releases\" rel=\"noopener\">"+t("all_releases")+"</a></p>";
-  document.getElementById("downloadList").innerHTML = html;
-}
 
-let current = FALLBACK;
+  document.getElementById("downloadList").innerHTML = '<div class="downloads">'
+    + box(t("linux"), t("linux_sub"), pick("frt-1.0.0-linux-x86_64.run"))
+    + box(t("windows"), t("windows_sub"), pick("frt-1.0.0-windows-x86_64-setup.exe"))
+    + box(t("winzip"), t("winzip_sub"), pick("frt-1.0.0-windows-x86_64.zip"))
+    + box(t("exe"), t("exe_sub"), pick("frt.exe"))
+    + box(t("sums"), "sha256", pick("SHA256SUMS.txt"))
+    + '</div><p class="more"><a href="https://github.com/beyip/frt/releases" rel="noopener">' + t("all_releases") + "</a></p>";
+
+  document.getElementById("kicker").innerHTML =
+    "<b>" + (rel.tag || "v1.0.0") + "</b><span>" + t("kicker_version") + "</span>";
+}
 
 function normalizeRelease(d){
   return {
     name: d.name || d.tag_name,
     tag: d.tag || d.tag_name || "",
-    date: (d.date || d.published_at || "").slice(0,10),
+    date: (d.date || d.published_at || "").slice(0, 10),
     body: d.body || "",
     assets: (d.assets || []).map(a => ({name: a.name, url: a.url || a.browser_download_url, size: a.size}))
   };
 }
 
-/* The API is rate limited per IP (60 an hour), so two CDNs carry the same small
-   file, release.json, kept next to this page in the repository. */
+/* The API is rate limited per IP, so two CDNs carry the same small file,
+   release.json, kept next to this page in the repository. */
 const RELEASE_JSON = [
   "https://cdn.jsdelivr.net/gh/beyip/frt@main/release.json",
   "https://raw.githubusercontent.com/beyip/frt/main/release.json"
@@ -1245,7 +1399,7 @@ const RELEASE_JSON = [
 
 async function tryApi(){
   const res = await fetch("https://api.github.com/repos/beyip/frt/releases/latest",
-    {headers:{Accept:"application/vnd.github+json"}, cache:"no-store"});
+    {headers: {Accept: "application/vnd.github+json"}, cache: "no-store"});
   if (!res.ok) throw new Error("HTTP " + res.status);
   return normalizeRelease(await res.json());
 }
@@ -1254,7 +1408,7 @@ async function tryRepo(){
   let err = null;
   for (const url of RELEASE_JSON){
     try {
-      const res = await fetch(url + ((url.indexOf("?") < 0) ? "?v=" + Date.now() : ""), {cache:"no-store"});
+      const res = await fetch(url + "?v=" + Date.now(), {cache: "no-store"});
       if (!res.ok) throw new Error("HTTP " + res.status);
       return normalizeRelease(await res.json());
     } catch (e){ err = e; }
@@ -1280,10 +1434,23 @@ async function loadRelease(){
   showRelease(current);
 }
 
-/* start */
-renderStatic();
+/* ------------------------------------------------------------------ start */
+
+render();
 showRelease(FALLBACK);
 loadRelease();
+
+/* the section links in the header follow the scroll */
+const sections = ["learning", "innovations"].map(id => document.getElementById(id));
+if ("IntersectionObserver" in window){
+  const navObs = new IntersectionObserver((entries) => {
+    entries.forEach(en => {
+      const link = document.querySelector('.nav a[data-nav="' + en.target.id + '"]');
+      if (link) link.classList.toggle("on", en.isIntersecting);
+    });
+  }, {rootMargin: "-70px 0px -55% 0px"});
+  sections.forEach(s => s && navObs.observe(s));
+}
 </script>
 </body>
 </html>
