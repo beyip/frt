@@ -1227,7 +1227,12 @@ function normalizeRelease(d){
   };
 }
 
-const RELEASE_JSON = "https://raw.githubusercontent.com/beyip/frt/main/release.json";
+/* The API is rate limited per IP (60 an hour), so two CDNs carry the same small
+   file, release.json, kept next to this page in the repository. */
+const RELEASE_JSON = [
+  "https://cdn.jsdelivr.net/gh/beyip/frt@main/release.json",
+  "https://raw.githubusercontent.com/beyip/frt/main/release.json"
+];
 
 async function tryApi(){
   const res = await fetch("https://api.github.com/repos/beyip/frt/releases/latest",
@@ -1237,9 +1242,15 @@ async function tryApi(){
 }
 
 async function tryRepo(){
-  const res = await fetch(RELEASE_JSON + "?v=" + Date.now(), {cache:"no-store"});
-  if (!res.ok) throw new Error("HTTP " + res.status);
-  return normalizeRelease(await res.json());
+  let err = null;
+  for (const url of RELEASE_JSON){
+    try {
+      const res = await fetch(url + ((url.indexOf("?") < 0) ? "?v=" + Date.now() : ""), {cache:"no-store"});
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return normalizeRelease(await res.json());
+    } catch (e){ err = e; }
+  }
+  throw err || new Error("no release.json");
 }
 
 async function loadRelease(){
