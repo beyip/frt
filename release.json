@@ -1,0 +1,53 @@
+{
+  "name": "FRT 1.0.0",
+  "tag": "v1.0.0",
+  "date": "2026-12-25",
+  "body": "FRT 1.0.0 — Linux and Windows builds.\n\n**What changed in this build**\n\nEasier to run things:\n- `frt run` in a directory without `frt.toml` runs the single `.frt` file it finds\n- a project without `src/main.frt` uses `main.frt` in its root as the entry\n- `frt install <name>` creates `frt.toml` when it is missing\n- a dependency that says `[build] static = false` now makes the whole program link dynamically (`static = false` no longer has to be copied into every project)\n- a failed static link now says what to do instead of only 'cannot find -lXft'\n\ntk (beyip/frt-packages):\n- 1.2.0 - the window no longer comes back black after switching away and back; new `button_inline`, `separator`, `space`, `set_color` and the `clicked`, `key_pressed`, `typed` helpers\n- 1.3.0 - `w.mono`, a monospace block of text, so ASCII art, tables and progress bars keep their shape (the hangman example is built on it)\n\n**Linux (x86_64)**\n```\ncurl -LO https://github.com/beyip/frt/releases/download/v1.0.0/frt-1.0.0-linux-x86_64.run\nchmod +x frt-1.0.0-linux-x86_64.run\n./frt-1.0.0-linux-x86_64.run --yes\nfrt version\n```\n\n**Windows (x86_64)**\n- `frt-1.0.0-windows-x86_64-setup.exe` — installer (silent: `/S`)\n- `frt-1.0.0-windows-x86_64.zip` — portable, unzip and run `frt.exe`\n- `frt.exe` — standalone compiler only\n\n**SHA-256**\n```\nd6ec9344a76741f94e0ee09bde83c28f5dd6cda808b85a8fa897606cfc3904e9  frt-1.0.0-linux-x86_64.run\n1eb9cdfef4849115ccc41edd30c33e0e36a09c2a868851148ee64c7c3903cc1b  frt-1.0.0-windows-x86_64-setup.exe\n1a0abf6b8d0c1d80bbc01674d4ed639fdc09b4e87fa226a3e047dd2d4c98353e  frt-1.0.0-windows-x86_64.zip\n19da3035e1fca84a1f404aeb495f1457b6574222908c7ffb6f1dc25b49dc7605  frt.exe\n```\n\n`frt upgrade` looks for the newest release here.",
+  "assets": [
+    {
+      "name": "frt-1.0.0-linux-x86_64.run",
+      "url": "https://github.com/beyip/frt/releases/download/v1.0.0/frt-1.0.0-linux-x86_64.run",
+      "size": 1753232
+    },
+    {
+      "name": "frt-1.0.0-linux-x86_64.run.sha256",
+      "url": "https://github.com/beyip/frt/releases/download/v1.0.0/frt-1.0.0-linux-x86_64.run.sha256",
+      "size": 93
+    },
+    {
+      "name": "frt-1.0.0-windows-x86_64-setup.exe",
+      "url": "https://github.com/beyip/frt/releases/download/v1.0.0/frt-1.0.0-windows-x86_64-setup.exe",
+      "size": 46952593
+    },
+    {
+      "name": "frt-1.0.0-windows-x86_64-setup.exe.sha256",
+      "url": "https://github.com/beyip/frt/releases/download/v1.0.0/frt-1.0.0-windows-x86_64-setup.exe.sha256",
+      "size": 101
+    },
+    {
+      "name": "frt-1.0.0-windows-x86_64.zip",
+      "url": "https://github.com/beyip/frt/releases/download/v1.0.0/frt-1.0.0-windows-x86_64.zip",
+      "size": 87283616
+    },
+    {
+      "name": "frt-1.0.0-windows-x86_64.zip.sha256",
+      "url": "https://github.com/beyip/frt/releases/download/v1.0.0/frt-1.0.0-windows-x86_64.zip.sha256",
+      "size": 95
+    },
+    {
+      "name": "frt.exe",
+      "url": "https://github.com/beyip/frt/releases/download/v1.0.0/frt.exe",
+      "size": 498176
+    },
+    {
+      "name": "frt.exe.sha256",
+      "url": "https://github.com/beyip/frt/releases/download/v1.0.0/frt.exe.sha256",
+      "size": 74
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "url": "https://github.com/beyip/frt/releases/download/v1.0.0/SHA256SUMS.txt",
+      "size": 363
+    }
+  ]
+}
