@@ -900,6 +900,7 @@ const UI = {
   innovations_title: "Innovations",
   innovations_intro: "The newest release, read from GitHub. What changed, what to download and the SHA-256 of every file.",
   status_live: "Read from the GitHub API just now.",
+  status_repo: "Read from release.json in the beypi/frt repository (the API is rate limited for this visitor).",
   status_fallback: "GitHub could not be reached from this page, so this is the copy of the newest release kept in the file.",
   release_notes: "Release notes",
   downloads_title: "Downloads",
@@ -931,6 +932,7 @@ const UI = {
   innovations_title: "Yenilikler",
   innovations_intro: "En yeni sürüm doğrudan GitHub'dan okunur: neyin değiştiği, neyin indirileceği ve her dosyanın SHA-256'sı.",
   status_live: "Az önce GitHub API'sinden okundu.",
+  status_repo: "beypi/frt deposundaki release.json dosyasından okundu (API bu ziyaretçi için sınıra takıldı).",
   status_fallback: "Bu sayfadan GitHub'a ulaşılamadı; dosyada saklanan en yeni sürümün kopyası gösteriliyor.",
   release_notes: "Sürüm notları",
   downloads_title: "İndirmeler",
@@ -962,6 +964,7 @@ const UI = {
   innovations_title: "新特性",
   innovations_intro: "最新版本，直接从 GitHub 读取：改了什么、下载什么，以及每个文件的 SHA-256。",
   status_live: "刚刚从 GitHub API 读取。",
+  status_repo: "从 beypi/frt 仓库中的 release.json 读取（此访问者的 API 已达速率上限）。",
   status_fallback: "这个页面无法访问 GitHub，因此显示文件中保存的最新版本副本。",
   release_notes: "版本说明",
   downloads_title: "下载",
@@ -1217,25 +1220,42 @@ let current = FALLBACK;
 function normalizeRelease(d){
   return {
     name: d.name || d.tag_name,
-    tag: d.tag_name,
-    date: (d.published_at || "").slice(0,10),
+    tag: d.tag || d.tag_name || "",
+    date: (d.date || d.published_at || "").slice(0,10),
     body: d.body || "",
-    assets: (d.assets || []).map(a => ({name: a.name, url: a.browser_download_url, size: a.size}))
+    assets: (d.assets || []).map(a => ({name: a.name, url: a.url || a.browser_download_url, size: a.size}))
   };
+}
+
+const RELEASE_JSON = "https://raw.githubusercontent.com/beyip/frt/main/release.json";
+
+async function tryApi(){
+  const res = await fetch("https://api.github.com/repos/beyip/frt/releases/latest",
+    {headers:{Accept:"application/vnd.github+json"}, cache:"no-store"});
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return normalizeRelease(await res.json());
+}
+
+async function tryRepo(){
+  const res = await fetch(RELEASE_JSON + "?v=" + Date.now(), {cache:"no-store"});
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return normalizeRelease(await res.json());
 }
 
 async function loadRelease(){
   const status = document.getElementById("releaseStatus");
   status.textContent = "";
   try {
-    const res = await fetch("https://api.github.com/repos/beyip/frt/releases/latest", {headers:{Accept:"application/vnd.github+json"}});
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    current = normalizeRelease(data);
+    current = await tryApi();
     status.textContent = t("status_live");
-  } catch (e){
-    current = FALLBACK;
-    status.textContent = t("status_fallback");
+  } catch (e1){
+    try {
+      current = await tryRepo();
+      status.textContent = t("status_repo");
+    } catch (e2){
+      current = FALLBACK;
+      status.textContent = t("status_fallback");
+    }
   }
   showRelease(current);
 }
