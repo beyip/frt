@@ -5,7 +5,6 @@ the Windows installer, portable copy and standalone compiler.
 
 The source tree is kept in a private repository; this one only hosts releases.
 
-Website: https://beyip.github.io/frt/ (learning, innovations, downloads)
 
 ## Linux (x86_64)
 
