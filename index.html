@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>frt - a small language that compiles to a single binary</title>
+<meta name="description" content="frt is a small, statically typed language: compiler, standard library, package manager, test runner and editor. Linux and Windows.">
+<style>
+  :root{
+    --purple:#4f5b93;
+    --purple-dark:#3d4877;
+    --ink:#22242c;
+    --muted:#5c6070;
+    --line:#d8dae4;
+    --bg:#ffffff;
+    --bg-soft:#f6f7fb;
+    --code-bg:#f6f6f8;
+    --link:#1d4ed8;
+    --link-hover:#0b2f9e;
+    --note:#eef1fa;
+    --ok:#146c43;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"Noto Sans","Noto Sans CJK SC",sans-serif;
+  }
+  a{color:var(--link);text-decoration:none}
+  a:hover{color:var(--link-hover);text-decoration:underline}
+  code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px}
+
+  header.top{background:var(--purple);color:#fff}
+  header.top .wrap{display:flex;align-items:center;gap:14px;min-height:64px;flex-wrap:wrap}
+  .brand{color:#fff;font-size:28px;font-weight:700;letter-spacing:-.5px;line-height:1}
+  .brand:hover{text-decoration:none;color:#fff}
+  .brand small{font-size:13px;font-weight:400;opacity:.85;letter-spacing:0;margin-left:8px}
+  .langs{margin-left:auto;display:flex;gap:2px;font-size:13px}
+  .langs button{
+    background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;
+    padding:3px 9px;border-radius:3px;cursor:pointer;font:inherit;font-size:12.5px
+  }
+  .langs button:hover{background:rgba(255,255,255,.15)}
+  .langs button[aria-pressed="true"]{background:#fff;color:var(--purple);border-color:#fff;font-weight:600}
+
+  nav.bar{background:var(--bg-soft);border-bottom:1px solid var(--line)}
+  nav.bar .wrap{display:flex;gap:22px;flex-wrap:wrap;padding:9px 20px}
+  nav.bar a{color:#333a52;font-size:14.5px;padding:2px 0;border-bottom:2px solid transparent}
+  nav.bar a:hover{color:var(--purple-dark);text-decoration:none;border-bottom-color:var(--purple)}
+
+  main{padding:26px 0 10px}
+  h1{font-size:30px;line-height:1.25;margin:.2em 0 .3em;letter-spacing:-.4px}
+  h2{font-size:23px;margin:2em 0 .5em;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  h3{font-size:17.5px;margin:1.6em 0 .3em}
+  p{margin:.65em 0}
+  ul,ol{margin:.6em 0 .9em;padding-left:1.5em}
+  li{margin:.25em 0}
+  .lead{font-size:18px;color:#333a52}
+
+  .hero{padding:6px 0 4px}
+  .cta{display:flex;gap:10px;flex-wrap:wrap;margin:1.1em 0 .4em}
+  .btn{display:inline-block;background:var(--purple);color:#fff;padding:9px 18px;border-radius:3px;font-size:15px}
+  .btn:hover{background:var(--purple-dark);color:#fff;text-decoration:none}
+  .btn.ghost{background:#fff;color:var(--purple);border:1px solid var(--purple)}
+  .btn.ghost:hover{background:var(--note);color:var(--purple-dark)}
+
+  pre.code{
+    background:var(--code-bg);border:1px solid var(--line);border-left:3px solid var(--purple);
+    padding:12px 14px;overflow:auto;font-size:13.5px;line-height:1.5;border-radius:2px;margin:.9em 0
+  }
+  p code,li code,td code,.note code{
+    background:#f0f1f6;border:1px solid #e3e5ee;border-radius:3px;padding:1px 5px;font-size:12.8px
+  }
+  .note{background:var(--note);border-left:3px solid var(--purple);padding:10px 14px;margin:1em 0;font-size:14.6px}
+  .note strong{color:var(--purple-dark)}
+
+  .toc{border:1px solid var(--line);background:var(--bg-soft);padding:12px 16px;border-radius:3px;margin:1.2em 0 2em}
+  .toc h3{margin:.1em 0 .4em;font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .toc ol{margin:0;padding-left:1.3em;columns:2;column-gap:34px}
+  .toc li{margin:.18em 0;font-size:14.8px;break-inside:avoid}
+  @media (max-width:620px){.toc ol{columns:1}}
+
+  .lesson{margin:0 0 2.2em}
+  .lesson h3{font-size:19px;margin:.2em 0 .5em;color:var(--purple-dark)}
+  .lesson .num{color:#9aa0b6;font-weight:600;margin-right:8px}
+
+  table{border-collapse:collapse;width:100%;margin:1em 0;font-size:14.6px}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:var(--bg-soft);font-weight:600}
+
+  #release{border:1px solid var(--line);border-radius:3px;padding:4px 18px 18px;margin:1em 0}
+  .rel-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:12px 0 10px;margin-bottom:6px}
+  .rel-head .name{font-size:19px;font-weight:600}
+  .rel-head .tag{font-family:ui-monospace,monospace;background:#eef0f8;border:1px solid #dfe2ee;border-radius:3px;padding:1px 7px;font-size:13px;color:var(--purple-dark)}
+  .rel-head .date{color:var(--muted);font-size:13.5px;margin-left:auto}
+  .rel-body h4{font-size:16px;margin:1.2em 0 .3em}
+  .status{font-size:13.5px;color:var(--muted);padding:8px 0 2px}
+
+  .downloads{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:1em 0}
+  .dl{border:1px solid var(--line);border-radius:3px;padding:12px 14px;background:#fff}
+  .dl .t{font-weight:600;font-size:14.6px}
+  .dl .s{color:var(--muted);font-size:13px;margin:.2em 0 .5em}
+  .dl a.small{font-size:13px}
+
+  footer{border-top:1px solid var(--line);margin-top:40px;padding:18px 0 40px;color:var(--muted);font-size:13.5px}
+  footer .wrap{display:flex;gap:16px;flex-wrap:wrap}
+  footer a{color:var(--muted);text-decoration:underline}
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="brand" href="#top">frt<small id="tagline"></small></a>
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+  </div>
+</header>
+
+<nav class="bar">
+  <div class="wrap">
+    <a href="#learning" id="navLearning"></a>
+    <a href="#innovations" id="navInnovations"></a>
+    <a href="https://github.com/beyip/frt-packages" id="navPackages" rel="noopener"></a>
+    <a href="https://github.com/beyip/frt/releases" id="navDownloads" rel="noopener"></a>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section class="hero">
+    <h1 id="heroTitle"></h1>
+    <p class="lead" id="heroLead"></p>
+    <div class="cta">
+      <a class="btn" id="heroDownload" href="https://github.com/beyip/frt/releases" rel="noopener"></a>
+      <a class="btn ghost" id="heroLearn" href="#learning"></a>
+    </div>
+    <pre class="code" id="heroCode"></pre>
+  </section>
+
+  <section id="learning">
+    <h2 id="learningTitle"></h2>
+    <p id="learningIntro"></p>
+    <div class="toc"><h3 id="tocTitle"></h3><ol id="tocList"></ol></div>
+    <div id="lessons"></div>
+  </section>
+
+  <section id="innovations">
+    <h2 id="innovationsTitle"></h2>
+    <p id="innovationsIntro"></p>
+    <p class="status" id="releaseStatus"></p>
+    <div id="release"></div>
+    <div id="downloadList"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span id="footLeft"></span>
+    <a href="https://github.com/beyip/frt" rel="noopener">github.com/beyip/frt</a>
+    <a href="https://github.com/beyip/frt-packages" rel="noopener">frt-packages</a>
+    <a href="https://github.com/beyip/frt/releases" rel="noopener">releases</a>
+  </div>
+</footer>
+
+<script>
+/* ------------------------------------------------------------------ code samples */
+
+const CODE = {
+hello: `fn main():
+    print("Hello, world!")`,
+
+installLinux: `curl -LO https://github.com/beyip/frt/releases/download/v1.0.0/frt-1.0.0-linux-x86_64.run
+chmod +x frt-1.0.0-linux-x86_64.run
+./frt-1.0.0-linux-x86_64.run --yes
+frt version`,
+
+installWin: `frt-1.0.0-windows-x86_64-setup.exe      installer (silent: /S)
+frt-1.0.0-windows-x86_64.zip              portable: unzip, run frt.exe
+frt.exe                                   the compiler alone`,
+
+run: `mkdir demo && cd demo
+printf 'fn main():\\n    print("hello")\\n' > main.frt
+frt run            # no frt.toml needed for one file
+frt build          # ./demo, a single native binary`,
+
+tree: `hello/
+  frt.toml         the project file
+  frt.lock         exact versions of the packages
+  src/main.frt     the program starts here
+  tests/           fn test_*() functions, run with: frt test
+
+frt new hello      make a new project
+frt run            build and run
+frt build --fast   build/hello, a single static binary
+frt test           run the tests in parallel
+frt fmt            format the source
+frt doc            HTML documentation from ## comments`,
+
+types: `const LIMIT: i32 = 10
+
+fn main():
+    var count := 0                 # i32, the type is inferred
+    var name := "frt"              # str
+    var pi := 3.14159              # f64
+    var ready := true              # bool
+    var size := 1.5 as i32         # an explicit cast
+
+    count += 1
+    print("{name} is {count} year old, limit {LIMIT}")
+
+    var letters := List[str]()
+    letters.push("a")
+    letters.push("b")
+    print(letters[0], letters.len)  # a 2
+
+    var table := [3]i32            # a fixed size array
+    table[0] = 7
+    print(table[0])`,
+
+flow: `fn main():
+    var n := 0
+    while n < 5:
+        n += 1
+        if n == 3:
+            print("three")
+        elif n == 5:
+            print("five")
+        else:
+            print(n)
+
+    for i in 0..3:                 # 0, 1, 2
+        print(i)
+
+    for word in List[str]("a", "b"):
+        if word == "b":
+            stop                  # leaves the loop (there is no continue)
+        print(word)`,
+
+structs: `struct Point:
+    x: f64
+    y: f64
+
+    fn length(view self) -> f64:
+        return (self.x * self.x + self.y * self.y).sqrt()
+
+    fn move_by(edit self, dx: f64, dy: f64):
+        self.x += dx
+        self.y += dy
+
+fn add(a: i32, b: i32) -> i32:
+    return a + b
+
+fn main():
+    var p := Point(x: 3.0, y: 4.0)
+    print(p.length())      # 5
+    p.move_by(1.0, 0.0)    # 'edit self': the point is changed in place
+    print(p.x)             # 4
+    print(add(2, 3))`,
+
+ownership: `struct Counter:
+    n: i32
+
+fn read(view c: Counter) -> i32:      # borrows, only reads
+    return c.n
+
+fn bump(edit c: Counter):             # borrows, may change
+    c.n += 1
+
+fn take(c: Counter) -> i32:           # takes ownership: the caller cannot use it after this
+    return c.n
+
+fn main():
+    var c := Counter(n: 0)
+    bump(edit c)        # at the call site say 'edit' as well
+    print(read(c))      # 1
+    print(take(c))      # c is moved into take() and is gone now`,
+
+optionals: `use std.strings
+
+fn find(name: str, all: List[str]) -> bool?:
+    for item in all:
+        if item == name:
+            return true
+    return none
+
+fn main():
+    var names := List[str]("ayse", "mehmet")
+
+    found := find("ayse", names)
+    if found == none:
+        print("not there")
+    else:
+        print("there: {found ?? false}")   # ?? takes the value out
+
+    closest := strings.closest("ayze", names.to_slice())
+    match closest:
+        some(name) => print("did you mean {name}?")
+        none => print("nothing similar")`,
+
+modules: `use std.strings
+use std.random as rnd        # another name for the module
+
+fn main():
+    print(strings.slug("Hello, World"))       # hello-world
+    print(strings.human_size(1536))           # 1.5 kB
+    print(rnd.range(1, 7))                    # a dice
+
+# std.io  std.fs  std.path     files, directories, paths
+# std.slices                  map, filter, sum, sorted_by, group_by ...
+# std.collections             set, counter, heap, queue
+# std.regex  std.json  std.csv  std.ini
+# std.encoding  std.hash      base64, hex, sha256, hmac
+# std.cli  std.term  std.log  CLI flags, colours, tables, logging
+# std.time  std.math  std.sync  std.sys  std.net  std.test`,
+
+packages: `frt install tk                     # from the catalog beyip/frt-packages
+frt add beyip/tk@1.3               # straight from GitHub, a 1.3.x release
+frt add ../tools                   # a local directory
+frt update                         # newer compatible versions
+frt tree                           # what depends on what
+
+# frt.toml, written by frt install / frt add:
+[dependencies]
+tk    = { github = "beyip/frt-packages", tag = "tk-v1.3.0", subdir = "pkgs/tk" }
+tools = { path = "../tools" }
+
+# to be independent of the network, keep the package in your directory:
+tk = { path = "vendor/tk" }`,
+
+gui: `use tk
+
+fn main():
+    var w := tk.window("Counter", 480, 340)
+    if not w.open():
+        print("cannot open a window (is DISPLAY set?)")
+        return
+
+    w.heading("tkinter-like, with frt")
+    count := w.label("0")
+    inc := w.button_inline("+ 1")
+    reset := w.button_inline("reset")
+    w.mono("  +---+\\n  |   O\\n  |  /|\\\\")     # monospace block, lines up
+    w.separator()
+
+    var n := 0
+    while w.open():
+        ev := w.poll(200)                 # draw, wait at most 200 ms
+        if ev.kind == tk.CLOSE:
+            stop
+        if w.clicked(ev, inc):
+            n += 1
+            w.set_text(count, "{n}")
+        elif w.clicked(ev, reset):
+            n = 0
+            w.set_text(count, "0")
+    w.close()`,
+
+tools: `frt test                 # every fn test_*() in tests/, in parallel
+frt test -f money         # only the tests whose name contains "money"
+frt fmt --check           # is the source formatted
+frt doc src/lib.frt -o doc
+frt check                # types and ownership only, no binary
+frt-editor .             # the editor: F5 run, F6 test, F7 build`
+};
+
+/* ------------------------------------------------------------------ lessons */
+
+const LESSONS = [
+ {
+  id: "what",
+  code: ["hello"],
+  en: { h: "What is frt?", p: `
+   <p>frt is a small statically typed language. A program is compiled to C and then to one
+   native binary: there is no virtual machine and nothing to install on the machine that runs
+   it. The download carries the compiler, the standard library, the package manager, the test
+   runner, the formatter, the documentation generator and a graphical editor.</p>
+   <ul>
+     <li><strong>Errors early.</strong> Types, ownership and error values are checked before a
+     binary is produced.</li>
+     <li><strong>Readable.</strong> Indentation blocks, <code>var</code>, <code>if</code>, <code>while</code>,
+     <code>for</code>, string interpolation with <code>{name}</code>. No semicolons.</li>
+     <li><strong>Batteries.</strong> Files, JSON, CSV, regex, HTTP, TLS, threads, tests: all in
+     <code>std</code>.</li>
+     <li><strong>Packages are git.</strong> A dependency is a repository with a tag; there is no
+     package server.</li>
+   </ul>`},
+  tr: { h: "frt nedir?", p: `
+   <p>frt küçük ve statik tipli bir dildir. Program önce C'ye, sonra tek bir yerel
+   çalıştırılabilir dosyaya çevrilir: sanal makine yok, çalıştıran makineye kurulacak bir şey
+   yok. İndirdiğin paket derleyiciyi, standart kütüphaneyi, paket yöneticisini, test
+   çalıştırıcısını, biçimlendiriciyi, belge üreticisini ve grafik editörü birlikte getirir.</p>
+   <ul>
+     <li><strong>Hata erken çıkar.</strong> Tipler, sahiplik ve hata değerleri ikili dosya
+     üretilmeden önce denetlenir.</li>
+     <li><strong>Okunur.</strong> Girinti blokları; <code>var</code>, <code>if</code>,
+     <code>while</code>, <code>for</code>; <code>{ad}</code> ile metnin içine değer. Noktalı
+     virgül yok.</li>
+     <li><strong>Hazır kütüphane.</strong> Dosya, JSON, CSV, regex, HTTP, TLS, thread, test:
+     hepsi <code>std</code> içinde.</li>
+     <li><strong>Paketler git üzerinde.</strong> Bağımlılık, etiketlenmiş bir depodur; ayrı bir
+     paket sunucusu yok.</li>
+   </ul>`},
+  zh: { h: "什么是 frt?", p: `
+   <p>frt 是一门小型的静态类型语言。程序先编译成 C，再编译成一个本机可执行文件：没有虚拟机，
+   运行程序的机器上不需要安装任何东西。下载包同时包含编译器、标准库、包管理器、测试运行器、
+   格式化工具、文档生成器和一个图形编辑器。</p>
+   <ul>
+     <li><strong>错误发现得早。</strong>类型、所有权和错误值在生成二进制之前就被检查。</li>
+     <li><strong>易读。</strong>用缩进表示代码块，<code>var</code>、<code>if</code>、<code>while</code>、
+     <code>for</code>，用 <code>{name}</code> 在字符串中插值，不需要分号。</li>
+     <li><strong>自带工具。</strong>文件、JSON、CSV、正则、HTTP、TLS、线程、测试都在
+     <code>std</code> 里。</li>
+     <li><strong>包就是 git 仓库。</strong>依赖是一个打了标签的仓库，没有单独的包服务器。</li>
+   </ul>`}
+ },
+
+ {
+  id: "install",
+  code: ["installLinux", "installWin"],
+  en: { h: "Install", p: `
+   <p>On Linux the download is one executable file. It installs into <code>~/.local</code>,
+   compiles the runtime for your machine and puts <code>frt</code> on your PATH; with
+   <code>sudo</code> it installs for every user. <code>--yes</code> answers the questions,
+   <code>--lang tr</code> sets the message language, <code>--uninstall</code> removes it.</p>
+   {{code:installLinux}}
+   <p>On Windows there is an installer, a portable zip and the bare compiler; the package brings
+   its own MinGW-w64 <code>gcc</code>, so nothing else is needed.</p>
+   {{code:installWin}}
+   <p>What the machine needs: <code>gcc</code> and <code>make</code> to compile, <code>git</code>
+   for packages, <code>curl</code> or <code>wget</code> for updates. GUI programs need the
+   X11/Xft libraries (every desktop has them), and on Arch/Fedora HTTPS programs link OpenSSL
+   dynamically.</p>
+   <div class="note"><strong>Check the download.</strong> Every file has a <code>.sha256</code>
+   next to it, and <code>SHA256SUMS.txt</code> lists them all:
+   <code>sha256sum frt-1.0.0-linux-x86_64.run</code>.</div>`},
+  tr: { h: "Kurulum", p: `
+   <p>Linux'ta indirdiğin şey tek bir çalıştırılabilir dosyadır. <code>~/.local</code> içine
+   kurar, çalışma zamanını makinen için derler ve <code>frt</code>'yi PATH'e ekler;
+   <code>sudo</code> ile herkes için kurar. <code>--yes</code> soruları yanıtlar,
+   <code>--lang tr</code> ileti dilini Türkçe yapar, <code>--uninstall</code> kaldırır.</p>
+   {{code:installLinux}}
+   <p>Windows'ta kurulum dosyası, taşınabilir zip ve tek başına derleyici var; paket kendi
+   MinGW-w64 <code>gcc</code>'sini getirir, başka bir şey gerekmez.</p>
+   {{code:installWin}}
+   <p>Makinede gerekenler: derlemek için <code>gcc</code> ve <code>make</code>, paketler için
+   <code>git</code>, güncellemeler için <code>curl</code> ya da <code>wget</code>. Pencere
+   programları X11/Xft kütüphanelerini ister (her masaüstünde vardır); Arch ve Fedora'da HTTPS
+   kullanan programlar OpenSSL'i dinamik bağlar.</p>
+   <div class="note"><strong>İndirmeyi doğrula.</strong> Her dosyanın yanında bir
+   <code>.sha256</code> var, <code>SHA256SUMS.txt</code> hepsini listeler:
+   <code>sha256sum frt-1.0.0-linux-x86_64.run</code>.</div>`},
+  zh: { h: "安装", p: `
+   <p>在 Linux 上，下载就是一个可执行文件。它安装到 <code>~/.local</code>，为你的机器编译运行时，
+   并把 <code>frt</code> 加入 PATH；用 <code>sudo</code> 则为所有用户安装。<code>--yes</code>
+   自动回答问题，<code>--lang tr</code> 切换提示语言，<code>--uninstall</code> 卸载。</p>
+   {{code:installLinux}}
+   <p>Windows 上有安装程序、便携 zip 和单独的编译器；包里自带 MinGW-w64
+   <code>gcc</code>，不需要别的东西。</p>
+   {{code:installWin}}
+   <p>机器上需要的：编译用 <code>gcc</code> 和 <code>make</code>，包管理用 <code>git</code>，
+   更新用 <code>curl</code> 或 <code>wget</code>。图形程序需要 X11/Xft 库（每个桌面都有）；
+   在 Arch/Fedora 上，使用 HTTPS 的程序会动态链接 OpenSSL。</p>
+   <div class="note"><strong>校验下载。</strong>每个文件旁边都有 <code>.sha256</code>，
+   <code>SHA256SUMS.txt</code> 列出全部：<code>sha256sum frt-1.0.0-linux-x86_64.run</code>。</div>`}
+ },
+
+ {
+  id: "first",
+  code: ["run"],
+  en: { h: "Your first program", p: `
+   <p>Put the code in a file named <code>main.frt</code> and run it. A directory with a single
+   <code>.frt</code> file does not need a project file at all: <code>frt run</code> finds the
+   file, compiles it and starts it.</p>
+   <ul>
+     <li><code>frt run some.frt</code> runs one file, wherever it is.</li>
+     <li><code>frt run</code> inside a project uses <code>src/main.frt</code>; if that is
+     missing it uses <code>main.frt</code> in the project root.</li>
+     <li><code>frt run -- a b c</code> passes arguments; <code>frt build</code> writes a single
+     native binary.</li>
+   </ul>`},
+  tr: { h: "İlk program", p: `
+   <p>Kodu <code>main.frt</code> adlı bir dosyaya koy ve çalıştır. Tek bir <code>.frt</code>
+   dosyası olan klasörde proje dosyasına hiç gerek yok: <code>frt run</code> dosyayı bulur,
+   derler ve başlatır.</p>
+   <ul>
+     <li><code>frt run some.frt</code> tek bir dosyayı, nerede olursa olsun çalıştırır.</li>
+     <li>Proje içinde <code>frt run</code> önce <code>src/main.frt</code> dosyasını kullanır; o
+     yoksa proje kökündeki <code>main.frt</code> dosyasını.</li>
+     <li><code>frt run -- a b c</code> argüman geçirir; <code>frt build</code> tek bir yerel
+     ikili dosya üretir.</li>
+   </ul>`},
+  zh: { h: "第一个程序", p: `
+   <p>把代码放进名为 <code>main.frt</code> 的文件并运行。只含一个 <code>.frt</code> 文件的目录
+   根本不需要项目文件：<code>frt run</code> 会找到它、编译并启动。</p>
+   <ul>
+     <li><code>frt run some.frt</code> 运行单个文件，不管它在哪。</li>
+     <li>在项目里 <code>frt run</code> 使用 <code>src/main.frt</code>；如果没有，就用项目根目录的
+     <code>main.frt</code>。</li>
+     <li><code>frt run -- a b c</code> 传递参数；<code>frt build</code> 生成一个本机二进制文件。</li>
+   </ul>`}
+ },
+
+ {
+  id: "project",
+  code: ["tree"],
+  en: { h: "Projects and the everyday commands", p: `
+   <p>A project is a directory with <code>frt.toml</code>. <code>frt new</code> writes the
+   skeleton, <code>frt.lock</code> pins the exact version of every dependency (keep it in git,
+   it is what makes builds repeatable).</p>
+   <p>The five commands you will type most: <code>run</code>, <code>build</code>,
+   <code>test</code>, <code>fmt</code>, <code>check</code>. All of them take
+   <code>--offline</code> and <code>--locked</code>.</p>`},
+  tr: { h: "Projeler ve günlük komutlar", p: `
+   <p>Proje, içinde <code>frt.toml</code> olan bir klasördür. <code>frt new</code> iskeleti
+   yazar; <code>frt.lock</code> her bağımlılığın tam sürümünü sabitler (git'e koy:
+   tekrarlanabilir derleme bunun sayesinde olur).</p>
+   <p>En çok yazacağın beş komut: <code>run</code>, <code>build</code>, <code>test</code>,
+   <code>fmt</code>, <code>check</code>. Hepsi <code>--offline</code> ve <code>--locked</code>
+   kabul eder.</p>`},
+  zh: { h: "项目与日常命令", p: `
+   <p>项目就是含有 <code>frt.toml</code> 的目录。<code>frt new</code> 生成骨架，
+   <code>frt.lock</code> 固定每个依赖的确切版本（放进 git，可重复的构建就靠它）。</p>
+   <p>你最常输入的五个命令：<code>run</code>、<code>build</code>、<code>test</code>、
+   <code>fmt</code>、<code>check</code>。它们都接受 <code>--offline</code> 和
+   <code>--locked</code>。</p>`}
+ },
+
+ {
+  id: "types",
+  code: ["types"],
+  en: { h: "Values and types", p: `
+   <p><code>var</code> makes a value you can change, <code>const</code> one you cannot. The type
+   is usually inferred; write it when you want to be explicit (<code>var n: i64 = 0</code>).
+   Casting is done with <code>as</code>.</p>
+   <ul>
+     <li><code>i32</code>, <code>i64</code>, <code>u8</code> and the other integers,
+     <code>f64</code>, <code>bool</code>, <code>str</code>, <code>char</code>.</li>
+     <li><code>List[T]</code> grows, <code>[N]T</code> is a fixed size array, <code>[]T</code> is
+     a slice (a window on existing data).</li>
+     <li><code>str</code> is UTF-8. <code>s.len</code> is bytes, <code>s.char_count()</code>
+     characters; <code>s[0..2]</code> slices, <code>s.next_char(i)</code> walks a text
+     safely.</li>
+     <li><code>"{name} is {count}"</code> puts values into text.</li>
+   </ul>`},
+  tr: { h: "Değerler ve tipler", p: `
+   <p><code>var</code> değiştirilebilir bir değer, <code>const</code> değiştirilemez bir değer
+   yapar. Tip genellikle çıkarılır; açık yazmak istersen <code>var n: i64 = 0</code>. Dönüşüm
+   <code>as</code> ile yapılır.</p>
+   <ul>
+     <li><code>i32</code>, <code>i64</code>, <code>u8</code> ve diğer tam sayılar,
+     <code>f64</code>, <code>bool</code>, <code>str</code>, <code>char</code>.</li>
+     <li><code>List[T]</code> büyür, <code>[N]T</code> sabit boyutlu dizidir, <code>[]T</code>
+     dilimdir (var olan veriye açılan bir pencere).</li>
+     <li><code>str</code> UTF-8'dir. <code>s.len</code> bayt, <code>s.char_count()</code>
+     karakter sayar; <code>s[0..2]</code> dilimler, <code>s.next_char(i)</code> metni güvenle
+     gezer.</li>
+     <li><code>"{ad} {sayi} yaşında"</code> değerleri metne koyar.</li>
+   </ul>`},
+  zh: { h: "值与类型", p: `
+   <p><code>var</code> 定义可变值，<code>const</code> 定义不可变值。类型通常自动推断；想写清楚就
+   显式标注（<code>var n: i64 = 0</code>）。转换用 <code>as</code>。</p>
+   <ul>
+     <li><code>i32</code>、<code>i64</code>、<code>u8</code> 等整数，<code>f64</code>、
+     <code>bool</code>、<code>str</code>、<code>char</code>。</li>
+     <li><code>List[T]</code> 可增长，<code>[N]T</code> 是定长数组，<code>[]T</code> 是切片
+     （已有数据上的一个窗口）。</li>
+     <li><code>str</code> 是 UTF-8。<code>s.len</code> 是字节数，<code>s.char_count()</code>
+     是字符数；<code>s[0..2]</code> 取切片，<code>s.next_char(i)</code> 安全地遍历文本。</li>
+     <li><code>"{name} is {count}"</code> 把值放进文本。</li>
+   </ul>`}
+ },
+
+ {
+  id: "flow",
+  code: ["flow"],
+  en: { h: "Control flow", p: `
+   <p>Blocks are indentation, conditions need no parentheses, and there is no semicolon at the
+   end of a line. <code>elif</code> chains conditions, <code>for i in a..b</code> counts,
+   <code>for x in list</code> walks a list, <code>for i, x in list.enum()</code> gives the index
+   too.</p>
+   <div class="note"><strong>Two things to remember:</strong> <code>stop</code> leaves the loop
+   (frt has no <code>continue</code>), and there is no conditional expression
+   <code>x = if c: a else: b</code> — write the <code>if</code> as a statement.</div>`},
+  tr: { h: "Akış kontrolü", p: `
+   <p>Bloklar girintiyle belirlenir, koşullar parantez istemez, satır sonunda noktalı virgül
+   yoktur. <code>elif</code> koşulları zincirler, <code>for i in a..b</code> sayar,
+   <code>for x in liste</code> listeyi gezer, <code>for i, x in liste.enum()</code> indeksi de
+   verir.</p>
+   <div class="note"><strong>İki not:</strong> <code>stop</code> döngüden çıkar (frt'de
+   <code>continue</code> yoktur) ve <code>x = if c: a else: b</code> gibi koşullu bir ifade
+   yoktur; <code>if</code>'i komut olarak yaz.</div>`},
+  zh: { h: "流程控制", p: `
+   <p>代码块由缩进决定，条件不需要括号，行尾没有分号。<code>elif</code> 串联条件，
+   <code>for i in a..b</code> 计数，<code>for x in list</code> 遍历列表，
+   <code>for i, x in list.enum()</code> 同时给出下标。</p>
+   <div class="note"><strong>两点要记住：</strong><code>stop</code> 跳出循环（frt 没有
+   <code>continue</code>），也没有条件表达式 <code>x = if c: a else: b</code> —— 把
+   <code>if</code> 写成语句。</div>`}
+ },
+
+ {
+  id: "structs",
+  code: ["structs"],
+  en: { h: "Functions and structs", p: `
+   <p>A function is <code>fn name(args) -> type:</code>. A struct groups values and can have
+   methods; <code>view self</code> reads, <code>edit self</code> changes in place. There are no
+   classes, no inheritance, no closures — an <code>if</code> does the work of a callback.</p>`},
+  tr: { h: "Fonksiyonlar ve struct", p: `
+   <p>Fonksiyon <code>fn ad(argümanlar) -&gt; tip:</code> biçimindedir. <code>struct</code>
+   değerleri bir araya toplar ve metotları olabilir; <code>view self</code> okur,
+   <code>edit self</code> yerinde değiştirir. Sınıf, kalıtım, closure yoktur; geri çağırım
+   yerine <code>if</code> kullanılır.</p>`},
+  zh: { h: "函数与结构体", p: `
+   <p>函数写成 <code>fn name(args) -> type:</code>。<code>struct</code> 把值聚在一起，可以有方法；
+   <code>view self</code> 只读，<code>edit self</code> 原地修改。没有类、没有继承、没有闭包 ——
+   回调的地方用 <code>if</code>。</p>`}
+ },
+
+ {
+  id: "ownership",
+  code: ["ownership"],
+  en: { h: "Ownership: view and edit", p: `
+   <p>Every value has one owner. Passing a struct or a list to a function <em>moves</em> it: the
+   caller may not use it afterwards. When you only want a look, or want the function to change
+   the value, mark the parameter:</p>
+   <ul>
+     <li><code>view x</code> borrows for reading.</li>
+     <li><code>edit x</code> borrows for writing; the call site writes <code>edit</code> too:
+     <code>bump(edit counter)</code>.</li>
+     <li>no mark: the value is moved into the function.</li>
+   </ul>
+   <p>This is the rule you will meet first, and the compiler message tells you what to add.
+   <code>str</code>, numbers and <code>bool</code> are copied, so they need no marks.</p>`},
+  tr: { h: "Sahiplik: view ve edit", p: `
+   <p>Her değerin tek bir sahibi vardır. Bir struct'ı ya da listeyi fonksiyona vermek onu
+   <em>taşır</em>: çağıran taraf artık kullanamaz. Sadece bakmak ya da fonksiyonun değeri
+   değiştirmesini istemek için parametreyi işaretle:</p>
+   <ul>
+     <li><code>view x</code> okumak için ödünç alır.</li>
+     <li><code>edit x</code> yazmak için ödünç alır; çağrı yerinde de <code>edit</code>
+     yazılır: <code>bump(edit sayac)</code>.</li>
+     <li>işaret yoksa değer fonksiyona taşınır.</li>
+   </ul>
+   <p>İlk karşılaşacağın kural budur ve derleyici neyi eklemen gerektiğini söyler.
+   <code>str</code>, sayılar ve <code>bool</code> kopyalanır, onlarda işaret gerekmez.</p>`},
+  zh: { h: "所有权：view 与 edit", p: `
+   <p>每个值只有一个所有者。把结构体或列表传给函数会<em>移动</em>它：调用方之后不能再使用。
+   如果只是想看看，或者想让函数修改这个值，就标注参数：</p>
+   <ul>
+     <li><code>view x</code> 借用（只读）。</li>
+     <li><code>edit x</code> 借用（可写）；调用处也要写 <code>edit</code>：
+     <code>bump(edit counter)</code>。</li>
+     <li>不加标注：值被移动进函数。</li>
+   </ul>
+   <p>这是你最先遇到的规则，编译器消息会告诉你该加什么。<code>str</code>、数字和
+   <code>bool</code> 是复制的，不需要标注。</p>`}
+ },
+
+ {
+  id: "optionals",
+  code: ["optionals"],
+  en: { h: "Optionals, the frt way of saying \"may be missing\"", p: `
+   <p><code>T?</code> is either a value or <code>none</code> — no null. <code>??</code> takes
+   the value out with a fallback, <code>match</code> handles both cases, and
+   <code>if x == none</code> is fine too. Errors that a function can report use the same idea:
+   <code>!T</code> (an error or a value), handled with <code>match</code> or <code>try</code>.</p>`},
+  tr: { h: "Optional: “eksik olabilir” demenin frt yolu", p: `
+   <p><code>T?</code> ya bir değerdir ya <code>none</code>; null yok. <code>??</code> değeri
+   yedek bir değerle çıkarır, <code>match</code> iki durumu da ele alır, <code>if x == none</code>
+   de olur. Fonksiyonun bildirebileceği hatalar aynı fikri kullanır: <code>!T</code> (hata ya da
+   değer), <code>match</code> veya <code>try</code> ile ele alınır.</p>`},
+  zh: { h: "可选值：frt 表达“可能没有”的方式", p: `
+   <p><code>T?</code> 要么是一个值，要么是 <code>none</code> —— 没有 null。<code>??</code>
+   取值并给出默认值，<code>match</code> 处理两种情况，<code>if x == none</code> 也可以。
+   函数可以报告的错误用同样的思路：<code>!T</code>（错误或值），用 <code>match</code> 或
+   <code>try</code> 处理。</p>`}
+ },
+
+ {
+  id: "modules",
+  code: ["modules"],
+  en: { h: "Modules and the standard library", p: `
+   <p><code>use std.strings</code> then <code>strings.slug(...)</code>. A package is used the
+   same way: <code>use tk</code> loads <code>src/lib.frt</code> of that package,
+   <code>use tk.paint</code> loads <code>src/paint.frt</code>. Two modules with the same last
+   name are told apart with <code>as</code>.</p>
+   <p>Write <code>##</code> comments above a function and <code>frt doc</code> turns them into
+   HTML pages.</p>`},
+  tr: { h: "Modüller ve standart kütüphane", p: `
+   <p><code>use std.strings</code>, sonra <code>strings.slug(...)</code>. Paketler de aynı
+   şekilde kullanılır: <code>use tk</code> o paketin <code>src/lib.frt</code> dosyasını yükler,
+   <code>use tk.paint</code> ise <code>src/paint.frt</code> dosyasını. Son adları aynı olan iki
+   modül <code>as</code> ile ayrılır.</p>
+   <p>Bir fonksiyonun üstüne <code>##</code> yorumları yaz; <code>frt doc</code> bunları HTML
+   sayfasına çevirir.</p>`},
+  zh: { h: "模块与标准库", p: `
+   <p><code>use std.strings</code> 之后用 <code>strings.slug(...)</code>。包也一样：
+   <code>use tk</code> 载入该包的 <code>src/lib.frt</code>，<code>use tk.paint</code> 载入
+   <code>src/paint.frt</code>。最后一段同名的两个模块用 <code>as</code> 区分。</p>
+   <p>在函数上方写 <code>##</code> 注释，<code>frt doc</code> 会把它们变成 HTML 页面。</p>`}
+ },
+
+ {
+  id: "packages",
+  code: ["packages"],
+  en: { h: "Packages", p: `
+   <p>A package is a git repository with a <code>frt.toml</code>. Names are looked up in the
+   catalog at <a href="https://github.com/beyip/frt-packages" rel="noopener">beyip/frt-packages</a>
+   (a single <code>index.json</code>), while <code>user/repo</code> goes straight to GitHub.
+   Versions follow the tags: <code>@1.3</code> means a compatible 1.3.x release.</p>
+   <ul>
+     <li><code>frt.lock</code> records the commit and a SHA-256 of every package — keep it.</li>
+     <li><code>frt tree</code> shows who depends on what; <code>frt outdated</code> only looks.</li>
+     <li>A dependency may ship its own <code>[build]</code> settings, for example
+     <code>static = false</code> when it needs a shared library; the whole program then links
+     dynamically, nothing to copy into your project.</li>
+     <li>For a build that never needs the network, point at a directory:
+     <code>path = "vendor/tk"</code>.</li>
+   </ul>`},
+  tr: { h: "Paketler", p: `
+   <p>Paket, içinde <code>frt.toml</code> olan bir git deposudur. Adlar
+   <a href="https://github.com/beyip/frt-packages" rel="noopener">beyip/frt-packages</a>
+   kataloğunda (tek bir <code>index.json</code>) aranır; <code>kullanıcı/depo</code> doğrudan
+   GitHub'a gider. Sürümler etiketleri izler: <code>@1.3</code> uyumlu bir 1.3.x sürümü
+   demektir.</p>
+   <ul>
+     <li><code>frt.lock</code> her paketin commit'ini ve SHA-256'sını yazar; sakla.</li>
+     <li><code>frt tree</code> neyin neye bağlı olduğunu gösterir; <code>frt outdated</code>
+     sadece bakar.</li>
+     <li>Bir bağımlılık kendi <code>[build]</code> ayarlarını getirebilir, örneğin paylaşılan
+     kütüphane gerektiğinde <code>static = false</code>; o zaman tüm program dinamik bağlanır,
+     projene bir şey kopyalaman gerekmez.</li>
+     <li>Hiç ağa çıkmayan derleme için klasör göster: <code>path = "vendor/tk"</code>.</li>
+   </ul>`},
+  zh: { h: "包", p: `
+   <p>包就是一个带 <code>frt.toml</code> 的 git 仓库。名字在
+   <a href="https://github.com/beyip/frt-packages" rel="noopener">beyip/frt-packages</a>
+   目录里查找（只有一个 <code>index.json</code>），而 <code>user/repo</code> 直接去 GitHub。
+   版本跟随标签：<code>@1.3</code> 表示兼容的 1.3.x 版本。</p>
+   <ul>
+     <li><code>frt.lock</code> 记录每个包的 commit 和 SHA-256 —— 请保留。</li>
+     <li><code>frt tree</code> 显示依赖关系；<code>frt outdated</code> 只查看不修改。</li>
+     <li>依赖可以带自己的 <code>[build]</code> 设置，例如需要共享库时写
+     <code>static = false</code>；整个程序于是动态链接，你不需要往项目里复制任何东西。</li>
+     <li>要完全不访问网络的构建，就指向目录：<code>path = "vendor/tk"</code>。</li>
+   </ul>`}
+ },
+
+ {
+  id: "gui",
+  code: ["gui"],
+  en: { h: "A window with tk", p: `
+   <p><code>tk</code> is the GUI package in the catalog: window, heading, label, button, text
+   entry and a monospace text block, drawn with X11/Xft on Linux and Win32/GDI on Windows. frt
+   has no closures, so a click is not a callback: the event loop compares the handle it got from
+   the widget.</p>
+   <ul>
+     <li><code>w.poll(ms)</code> draws the frame and waits at most <code>ms</code>; the window is
+     redrawn when it is uncovered, so it never comes back black.</li>
+     <li><code>w.button_inline()</code> puts buttons on one row, <code>w.separator()</code>,
+     <code>w.space(px)</code>, <code>w.set_color()</code> are the small layout helpers.</li>
+     <li><code>w.clicked(ev, id)</code>, <code>w.key_pressed(ev, key)</code> and
+     <code>w.typed(ev)</code> keep the loop short.</li>
+     <li><code>w.mono(text)</code> draws text in DejaVu Sans Mono / Consolas: ASCII art, tables
+     and progress bars keep their shape.</li>
+   </ul>`},
+  tr: { h: "tk ile pencere", p: `
+   <p><code>tk</code> katalogdaki GUI paketidir: pencere, başlık, etiket, düğme, metin girişi ve
+   tek aralıklı metin bloğu; Linux'ta X11/Xft, Windows'ta Win32/GDI ile çizilir. frt'de closure
+   yoktur, bu yüzden tıklama bir geri çağırım değildir: olay döngüsü, bileşenin verdiği tanıtıcıyı
+   karşılaştırır.</p>
+   <ul>
+     <li><code>w.poll(ms)</code> kareyi çizer ve en fazla <code>ms</code> bekler; pencere ortaya
+     çıktığında yeniden çizilir, bir daha siyah kalmaz.</li>
+     <li><code>w.button_inline()</code> düğmeleri tek satıra koyar; <code>w.separator()</code>,
+     <code>w.space(px)</code>, <code>w.set_color()</code> küçük yerleşim yardımcılarıdır.</li>
+     <li><code>w.clicked(ev, id)</code>, <code>w.key_pressed(ev, key)</code> ve
+     <code>w.typed(ev)</code> döngüyü kısa tutar.</li>
+     <li><code>w.mono(text)</code> metni DejaVu Sans Mono / Consolas ile çizer: ASCII resim,
+     tablo ve ilerleme çubukları şekliyle durur.</li>
+   </ul>`},
+  zh: { h: "用 tk 打开一个窗口", p: `
+   <p><code>tk</code> 是目录里的图形界面包：窗口、标题、标签、按钮、文本输入框和等宽文本块，
+   在 Linux 上用 X11/Xft，在 Windows 上用 Win32/GDI 绘制。frt 没有闭包，所以点击不是回调：
+   事件循环会把它得到的句柄做比较。</p>
+   <ul>
+     <li><code>w.poll(ms)</code> 绘制一帧并最多等待 <code>ms</code>；窗口重新出现时会重绘，
+     不会再变黑。</li>
+     <li><code>w.button_inline()</code> 把按钮放在一行；<code>w.separator()</code>、
+     <code>w.space(px)</code>、<code>w.set_color()</code> 是小的布局助手。</li>
+     <li><code>w.clicked(ev, id)</code>、<code>w.key_pressed(ev, key)</code> 和
+     <code>w.typed(ev)</code> 让循环保持简短。</li>
+     <li><code>w.mono(text)</code> 用 DejaVu Sans Mono / Consolas 绘制：ASCII 图、表格和进度条
+     都保持形状。</li>
+   </ul>`}
+ },
+
+ {
+  id: "tools",
+  code: ["tools"],
+  en: { h: "Tests, docs, formatter and the editor", p: `
+   <p>Testing needs no framework: every <code>fn test_something()</code> in <code>tests/</code>
+   is a test, the runner starts them in parallel and a failing <code>assert_eq</code> prints both
+   values.</p>
+   <p>The editor is written in frt with the same <code>tk</code>-style X11 layer: syntax
+   highlighting, diagnostics while typing, completion, go to definition, find and replace,
+   <code>frt fmt</code> on save, and F5/F6/F7 to run, test and build. It is also in the
+   application menu as "frt Editor".</p>`},
+  tr: { h: "Testler, belgeler, biçimlendirici ve editör", p: `
+   <p>Test için çerçeve gerekmez: <code>tests/</code> içindeki her
+   <code>fn test_birsey()</code> bir testtir, çalıştırıcı onları paralel başlatır ve başarısız
+   bir <code>assert_eq</code> iki değeri de yazar.</p>
+   <p>Editör de frt ile yazıldı ve aynı <code>tk</code> tarzı X11 katmanını kullanıyor:
+   sözdizimi renklendirme, yazarken teşhis, tamamlama, tanıma git, bul ve değiştir, kaydederken
+   <code>frt fmt</code>, ve çalıştır / test et / derle için F5, F6, F7. Uygulama menüsünde
+   “frt Editor” olarak da duruyor.</p>`},
+  zh: { h: "测试、文档、格式化工具和编辑器", p: `
+   <p>测试不需要框架：<code>tests/</code> 里每个 <code>fn test_something()</code> 就是一个测试，
+   运行器并行启动它们，失败的 <code>assert_eq</code> 会打印两个值。</p>
+   <p>编辑器也是用 frt 写的，使用同样的 <code>tk</code> 风格 X11 层：语法高亮、边输入边诊断、
+   补全、跳转到定义、查找替换、保存时 <code>frt fmt</code>，以及 F5/F6/F7 运行、测试、构建。
+   它也在应用程序菜单里，名为 "frt Editor"。</p>`}
+ },
+
+ {
+  id: "next",
+  code: [],
+  en: { h: "Where to go next", p: `
+   <ul>
+     <li><a href="https://github.com/beyip/frt/releases" rel="noopener">Releases</a> — the
+     downloads, and the notes of every version.</li>
+     <li><a href="https://github.com/beyip/frt-packages" rel="noopener">beyip/frt-packages</a> —
+     the catalog: <code>frt install tk</code> and you have a window.</li>
+     <li><a href="https://github.com/beyip/frt-tk" rel="noopener">beyip/frt-tk</a> — the GUI
+     package itself, with its documentation.</li>
+     <li>The examples that come with the download, in
+     <code>~/.local/share/doc/frt/examples</code>; <code>frt-editor .</code> opens them.</li>
+     <li>A complete game written with frt and tk is the hangman: 460 lines, a word bank, a
+     drawing made of characters and a test file — the best thing to read next.</li>
+   </ul>
+   <div class="note"><strong>The message language.</strong> <code>frt lang</code> shows the
+   current language, <code>frt lang tr</code> switches to Turkish and <code>frt lang en</code>
+   back to English; <code>FRT_LANG=tr</code> does it for one run. Translations are ordinary
+   gettext <code>.po</code> files, so a new language is a file in
+   <code>~/.config/frt/lang/</code> — nothing to rebuild.</div>`},
+  tr: { h: "Bundan sonra nereye", p: `
+   <ul>
+     <li><a href="https://github.com/beyip/frt/releases" rel="noopener">Releases</a>:
+     indirmeler ve her sürümün notları.</li>
+     <li><a href="https://github.com/beyip/frt-packages" rel="noopener">beyip/frt-packages</a>:
+     katalog; <code>frt install tk</code> de, pencere hazır.</li>
+     <li><a href="https://github.com/beyip/frt-tk" rel="noopener">beyip/frt-tk</a>: GUI
+     paketinin kendisi ve belgeleri.</li>
+     <li>İndirmeyle gelen örnekler: <code>~/.local/share/doc/frt/examples</code>;
+     <code>frt-editor .</code> ile açılır.</li>
+     <li>frt ve tk ile yazılmış bütün bir oyun, adam asmaca: 460 satır, kelime bankası,
+     karakterlerle çizilen bir resim ve bir test dosyası; okumak için sıradaki en iyi şey.</li>
+   </ul>
+   <div class="note"><strong>İleti dili.</strong> <code>frt lang</code> o anki dili gösterir,
+   <code>frt lang tr</code> Türkçeye, <code>frt lang en</code> İngilizceye çevirir;
+   <code>FRT_LANG=tr</code> tek bir çalıştırma için aynısını yapar. Çeviriler sıradan gettext
+   <code>.po</code> dosyalarıdır; yeni bir dil <code>~/.config/frt/lang/</code> altında bir
+   dosyadır; yeniden derleme gerekmez.</div>`},
+  zh: { h: "接下来去哪里", p: `
+   <ul>
+     <li><a href="https://github.com/beyip/frt/releases" rel="noopener">Releases</a> ——
+     下载和每个版本的更新说明。</li>
+     <li><a href="https://github.com/beyip/frt-packages" rel="noopener">beyip/frt-packages</a> ——
+     目录：<code>frt install tk</code> 之后就有了窗口。</li>
+     <li><a href="https://github.com/beyip/frt-tk" rel="noopener">beyip/frt-tk</a> ——
+     图形界面包本身及其文档。</li>
+     <li>随下载附带的示例位于 <code>~/.local/share/doc/frt/examples</code>；
+     用 <code>frt-editor .</code> 打开。</li>
+     <li>用 frt 和 tk 写的完整游戏：猜词游戏（hangman），460 行、一个词库、一幅用字符画的图
+     和一个测试文件 —— 接下来最值得读的东西。</li>
+   </ul>
+   <div class="note"><strong>提示语言。</strong><code>frt lang</code> 显示当前语言，
+   <code>frt lang tr</code> 切换到土耳其语，<code>frt lang en</code> 切回英语；
+   <code>FRT_LANG=tr</code> 只在一次运行中生效。翻译就是普通的 gettext <code>.po</code> 文件，
+   新语言只是 <code>~/.config/frt/lang/</code> 里的一个文件 —— 不需要重新编译。</div>`}
+ }
+];
+
+/* ------------------------------------------------------------------ ui strings */
+
+const UI = {
+ en: {
+  tagline: "the frt language",
+  nav_learning: "Learning",
+  nav_innovations: "Innovations",
+  nav_packages: "Packages",
+  nav_downloads: "Downloads",
+  hero_title: "frt - a small language, one native binary",
+  hero_lead: "frt is a small statically typed language with a standard library, a package manager, a test runner and an editor. Programs are compiled through C into a single native binary, so the machine that runs them needs nothing installed.",
+  hero_download: "Download frt",
+  hero_learn: "Start learning",
+  learning_title: "Learning",
+  learning_intro: "Fourteen short lessons, from the first program to a window and a package. Every example is real code that compiles as it is written.",
+  toc_title: "Contents",
+  innovations_title: "Innovations",
+  innovations_intro: "The newest release, read from GitHub. What changed, what to download and the SHA-256 of every file.",
+  status_live: "Read from the GitHub API just now.",
+  status_fallback: "GitHub could not be reached from this page, so this is the copy of the newest release kept in the file.",
+  release_notes: "Release notes",
+  downloads_title: "Downloads",
+  linux: "Linux (x86_64)",
+  linux_sub: "one file, installs into ~/.local",
+  windows: "Windows (x86_64)",
+  windows_sub: "installer",
+  winzip: "Windows, portable zip",
+  winzip_sub: "unzip and run frt.exe",
+  exe: "frt.exe",
+  exe_sub: "the compiler alone",
+  sums: "SHA256SUMS.txt",
+  all_releases: "All releases on GitHub",
+  foot: "frt is distributed from beypi/frt; the catalog of packages is beypi/frt-packages."
+ },
+ tr: {
+  tagline: "frt dili",
+  nav_learning: "Öğrenme",
+  nav_innovations: "Yenilikler",
+  nav_packages: "Paketler",
+  nav_downloads: "İndirmeler",
+  hero_title: "frt — küçük bir dil, tek bir yerel ikili dosya",
+  hero_lead: "frt, statik tipli küçük bir dildir; standart kütüphane, paket yöneticisi, test çalıştırıcısı ve editörle birlikte gelir. Programlar C üzerinden tek bir yerel ikili dosyaya derlenir, yani programı çalıştıran makinede hiçbir şeyin kurulu olması gerekmez.",
+  hero_download: "frt indir",
+  hero_learn: "Öğrenmeye başla",
+  learning_title: "Öğrenme",
+  learning_intro: "On dört kısa ders: ilk programdan pencereye ve pakete kadar. Bütün örnekler olduğu gibi derlenen gerçek koddur.",
+  toc_title: "İçindekiler",
+  innovations_title: "Yenilikler",
+  innovations_intro: "En yeni sürüm doğrudan GitHub'dan okunur: neyin değiştiği, neyin indirileceği ve her dosyanın SHA-256'sı.",
+  status_live: "Az önce GitHub API'sinden okundu.",
+  status_fallback: "Bu sayfadan GitHub'a ulaşılamadı; dosyada saklanan en yeni sürümün kopyası gösteriliyor.",
+  release_notes: "Sürüm notları",
+  downloads_title: "İndirmeler",
+  linux: "Linux (x86_64)",
+  linux_sub: "tek dosya, ~/.local içine kurar",
+  windows: "Windows (x86_64)",
+  windows_sub: "kurulum dosyası",
+  winzip: "Windows, taşınabilir zip",
+  winzip_sub: "aç ve frt.exe çalıştır",
+  exe: "frt.exe",
+  exe_sub: "tek başına derleyici",
+  sums: "SHA256SUMS.txt",
+  all_releases: "GitHub'da tüm sürümler",
+  foot: "frt, beypi/frt üzerinden dağıtılır; paket kataloğu beypi/frt-packages."
+ },
+ zh: {
+  tagline: "frt 语言",
+  nav_learning: "学习",
+  nav_innovations: "新特性",
+  nav_packages: "包",
+  nav_downloads: "下载",
+  hero_title: "frt —— 小语言，一个本机二进制",
+  hero_lead: "frt 是一门小型的静态类型语言，自带标准库、包管理器、测试运行器和编辑器。程序经由 C 编译成一个本机二进制文件，因此运行它的机器上什么都不需要安装。",
+  hero_download: "下载 frt",
+  hero_learn: "开始学习",
+  learning_title: "学习",
+  learning_intro: "十四节短课，从第一个程序一直到窗口和包。每个例子都是可以直接编译的真实代码。",
+  toc_title: "目录",
+  innovations_title: "新特性",
+  innovations_intro: "最新版本，直接从 GitHub 读取：改了什么、下载什么，以及每个文件的 SHA-256。",
+  status_live: "刚刚从 GitHub API 读取。",
+  status_fallback: "这个页面无法访问 GitHub，因此显示文件中保存的最新版本副本。",
+  release_notes: "版本说明",
+  downloads_title: "下载",
+  linux: "Linux（x86_64）",
+  linux_sub: "单个文件，安装到 ~/.local",
+  windows: "Windows（x86_64）",
+  windows_sub: "安装程序",
+  winzip: "Windows 便携 zip",
+  winzip_sub: "解压并运行 frt.exe",
+  exe: "frt.exe",
+  exe_sub: "只有编译器",
+  sums: "SHA256SUMS.txt",
+  all_releases: "GitHub 上的所有版本",
+  foot: "frt 通过 beypi/frt 分发；包目录是 beypi/frt-packages。"
+ }
+};
+
+const LANGS = [["en","English"],["tr","Türkçe"],["zh","中文"]];
+
+/* the newest release, kept here so the page also works without the network */
+const FALLBACK = {
+ name: "FRT 1.0.0", tag: "v1.0.0", date: "2026-12-25",
+ body: `FRT 1.0.0 - Linux and Windows builds.
+
+**What changed in this build**
+
+Easier to run things:
+- \`frt run\` in a directory without \`frt.toml\` runs the single \`.frt\` file it finds
+- a project without \`src/main.frt\` uses \`main.frt\` in its root as the entry
+- \`frt install <name>\` creates \`frt.toml\` when it is missing
+- a dependency that says \`[build] static = false\` now makes the whole program link dynamically (\`static = false\` no longer has to be copied into every project)
+- a failed static link now says what to do instead of only 'cannot find -lXft'
+
+tk (beyip/frt-packages):
+- 1.2.0 - the window no longer comes back black after switching away and back; new \`button_inline\`, \`separator\`, \`space\`, \`set_color\` and the \`clicked\`, \`key_pressed\`, \`typed\` helpers
+- 1.3.0 - \`w.mono\`, a monospace block of text, so ASCII art, tables and progress bars keep their shape (the hangman example is built on it)
+
+**Linux (x86_64)**
+\`\`\`
+curl -LO https://github.com/beyip/frt/releases/download/v1.0.0/frt-1.0.0-linux-x86_64.run
+chmod +x frt-1.0.0-linux-x86_64.run
+./frt-1.0.0-linux-x86_64.run --yes
+frt version
+\`\`\`
+
+**Windows (x86_64)**
+- \`frt-1.0.0-windows-x86_64-setup.exe\` - installer (silent: \`/S\`)
+- \`frt-1.0.0-windows-x86_64.zip\` - portable, unzip and run \`frt.exe\`
+- \`frt.exe\` - standalone compiler only
+
+**SHA-256**
+\`\`\`
+d6ec9344a76741f94e0ee09bde83c28f5dd6cda808b85a8fa897606cfc3904e9  frt-1.0.0-linux-x86_64.run
+1eb9cdfef4849115ccc41edd30c33e0e36a09c2a868851148ee64c7c3903cc1b  frt-1.0.0-windows-x86_64-setup.exe
+1a0abf6b8d0c1d80bbc01674d4ed639fdc09b4e87fa226a3e047dd2d4c98353e  frt-1.0.0-windows-x86_64.zip
+19da3035e1fca84a1f404aeb495f1457b6574222908c7ffb6f1dc25b49dc7605  frt.exe
+\`\`\`
+
+\`frt upgrade\` looks for the newest release here.`,
+ assets: [
+  {name:"frt-1.0.0-linux-x86_64.run", url:"https://github.com/beyip/frt/releases/download/v1.0.0/frt-1.0.0-linux-x86_64.run", size:1753232},
+  {name:"frt-1.0.0-linux-x86_64.run.sha256", url:"https://github.com/beyip/frt/releases/download/v1.0.0/frt-1.0.0-linux-x86_64.run.sha256", size:100},
+  {name:"frt-1.0.0-windows-x86_64-setup.exe", url:"https://github.com/beyip/frt/releases/download/v1.0.0/frt-1.0.0-windows-x86_64-setup.exe", size:46952593},
+  {name:"frt-1.0.0-windows-x86_64.zip", url:"https://github.com/beyip/frt/releases/download/v1.0.0/frt-1.0.0-windows-x86_64.zip", size:87283616},
+  {name:"frt.exe", url:"https://github.com/beyip/frt/releases/download/v1.0.0/frt.exe", size:498176},
+  {name:"SHA256SUMS.txt", url:"https://github.com/beyip/frt/releases/download/v1.0.0/SHA256SUMS.txt", size:400}
+ ]
+};
+
+/* ------------------------------------------------------------------ state */
+
+let lang = (localStorage.getItem("frt-lang") || (navigator.language || "en").slice(0,2));
+if (!UI[lang]) lang = "en";
+
+const t = (key) => (UI[lang] && UI[lang][key]) || UI.en[key] || key;
+
+/* ------------------------------------------------------------------ markdown */
+
+function escapeHtml(s){
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function inline(s){
+  s = s.replace(/`([^`]+)`/g, (m,a)=> "<code>"+escapeHtml(a)+"</code>");
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m,a,b)=> '<a href="'+escapeHtml(b)+'" rel="noopener">'+a+"</a>");
+  return s;
+}
+
+function markdown(md){
+  const lines = md.replace(/\r\n/g,"\n").split("\n");
+  let out = [], i = 0, inList = false, inNum = false;
+
+  const closeLists = () => {
+    if (inList){ out.push("</ul>"); inList = false; }
+    if (inNum){ out.push("</ol>"); inNum = false; }
+  };
+
+  while (i < lines.length){
+    const line = lines[i];
+
+    if (/^```/.test(line)){
+      closeLists();
+      const buf = [];
+      i++;
+      while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+      i++;
+      out.push('<pre class="code">'+escapeHtml(buf.join("\n"))+"</pre>");
+      continue;
+    }
+
+    if (/^\s*$/.test(line)){ closeLists(); i++; continue; }
+
+    const h = line.match(/^(#{1,4})\s+(.*)$/);
+    if (h){ closeLists(); const lvl = Math.min(6, h[1].length + 3); out.push("<h"+lvl+">"+inline(h[2])+"</h"+lvl+">"); i++; continue; }
+
+    if (/^(\*\*\*|---|___)\s*$/.test(line)){ closeLists(); out.push("<hr>"); i++; continue; }
+
+    if (/^\s*[-*]\s+/.test(line)){
+      if (inNum){ out.push("</ol>"); inNum = false; }
+      if (!inList){ out.push("<ul>"); inList = true; }
+      out.push("<li>"+inline(line.replace(/^\s*[-*]\s+/,""))+"</li>");
+      i++; continue;
+    }
+
+    if (/^\s*\d+[.)]\s+/.test(line)){
+      if (inList){ out.push("</ul>"); inList = false; }
+      if (!inNum){ out.push("<ol>"); inNum = true; }
+      out.push("<li>"+inline(line.replace(/^\s*\d+[.)]\s+/,""))+"</li>");
+      i++; continue;
+    }
+
+    if (/^\|/.test(line) && i + 1 < lines.length && /^\|[\s:|-]+\|$/.test(lines[i+1].trim())){
+      closeLists();
+      const cells = (row) => row.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(c=>c.trim());
+      const head = cells(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && /^\|/.test(lines[i])) rows.push(cells(lines[i++]));
+      out.push("<table><thead><tr>"+head.map(c=>"<th>"+inline(c)+"</th>").join("")+"</tr></thead><tbody>"
+        + rows.map(r=>"<tr>"+r.map(c=>"<td>"+inline(c)+"</td>").join("")+"</tr>").join("")+"</tbody></table>");
+      continue;
+    }
+
+    closeLists();
+    out.push("<p>"+inline(line)+"</p>");
+    i++;
+  }
+  closeLists();
+  return out.join("\n");
+}
+
+/* ------------------------------------------------------------------ render */
+
+function bytes(n){
+  if (!n) return "";
+  if (n < 1024) return n + " B";
+  if (n < 1024*1024) return (n/1024).toFixed(0) + " kB";
+  return (n/1024/1024).toFixed(1) + " MB";
+}
+
+function renderStatic(){
+  document.documentElement.lang = lang;
+  document.title = t("hero_title");
+
+  document.getElementById("tagline").textContent = " " + t("tagline");
+  document.getElementById("navLearning").textContent = t("nav_learning");
+  document.getElementById("navInnovations").textContent = t("nav_innovations");
+  document.getElementById("navPackages").textContent = t("nav_packages");
+  document.getElementById("navDownloads").textContent = t("nav_downloads");
+
+  document.getElementById("heroTitle").textContent = t("hero_title");
+  document.getElementById("heroLead").textContent = t("hero_lead");
+  document.getElementById("heroDownload").textContent = t("hero_download");
+  document.getElementById("heroLearn").textContent = t("hero_learn");
+  document.getElementById("heroCode").textContent = CODE.hello;
+
+  document.getElementById("learningTitle").textContent = t("learning_title");
+  document.getElementById("learningIntro").textContent = t("learning_intro");
+  document.getElementById("tocTitle").textContent = t("toc_title");
+
+  const toc = document.getElementById("tocList");
+  toc.innerHTML = LESSONS.map((l, n) =>
+    '<li><a href="#lesson-'+l.id+'">'+(l[lang]||l.en).h+"</a></li>").join("");
+
+  document.getElementById("lessons").innerHTML = LESSONS.map((l, n) => {
+    let body = (l[lang]||l.en).p;
+    body = body.replace(/\{\{code:([a-zA-Z]+)\}\}/g, (m, key) =>
+      "<pre class=\"code\">"+escapeHtml(CODE[key] || "")+"</pre>");
+    if (l.code && l.code.length && !/\{\{code:/.test((l[lang]||l.en).p)){
+      body += l.code.map(key => "<pre class=\"code\">"+escapeHtml(CODE[key]||"")+"</pre>").join("");
+    }
+    return '<div class="lesson" id="lesson-'+l.id+'"><h3><span class="num">'+(n+1)+".</span>"
+      +(l[lang]||l.en).h+"</h3>"+body+"</div>";
+  }).join("");
+
+  document.getElementById("innovationsTitle").textContent = t("innovations_title");
+  document.getElementById("innovationsIntro").textContent = t("innovations_intro");
+  document.getElementById("footLeft").textContent = t("foot");
+
+  document.getElementById("langs").innerHTML = LANGS.map(([code,label]) =>
+    '<button type="button" data-lang="'+code+'" aria-pressed="'+(code===lang)+'">'+label+"</button>").join("");
+  document.querySelectorAll("#langs button").forEach(b =>
+    b.addEventListener("click", () => {
+      const at = window.scrollY;
+      lang = b.dataset.lang;
+      localStorage.setItem("frt-lang", lang);
+      renderStatic();
+      showRelease(current);
+      window.scrollTo(0, at);
+    }));
+}
+
+function assetByName(assets, name){
+  return (assets || []).find(a => a.name === name);
+}
+
+function showRelease(rel){
+  const body = rel.body || "";
+  document.getElementById("release").innerHTML =
+    '<div class="rel-head"><span class="name">'+(rel.name || rel.tag || "frt")+"</span>"
+    + '<span class="tag">'+(rel.tag || "")+"</span>"
+    + '<span class="date">'+(rel.date || "")+"</span></div>"
+    + '<div class="rel-body">'+markdown(body)+"</div>";
+
+  const assets = rel.assets || [];
+  const pick = (n) => assetByName(assets, n);
+  const a = {
+    linux: pick("frt-1.0.0-linux-x86_64.run"),
+    setup: pick("frt-1.0.0-windows-x86_64-setup.exe"),
+    zip: pick("frt-1.0.0-windows-x86_64.zip"),
+    exe: pick("frt.exe"),
+    sums: pick("SHA256SUMS.txt")
+  };
+  const box = (title, sub, asset, label) => {
+    if (!asset) return "";
+    return '<div class="dl"><div class="t">'+title+'</div><div class="s">'+sub+"</div>"
+      + '<a class="small" href="'+escapeHtml(asset.url)+'">'+(label||asset.name)+"</a>"
+      + (asset.size ? ' <span class="s">('+bytes(asset.size)+")</span>" : "") + "</div>";
+  };
+  const html = '<h3>'+t("downloads_title")+"</h3><div class=\"downloads\">"
+    + box(t("linux"), t("linux_sub"), a.linux)
+    + box(t("windows"), t("windows_sub"), a.setup)
+    + box(t("winzip"), t("winzip_sub"), a.zip)
+    + box(t("exe"), t("exe_sub"), a.exe)
+    + box(t("sums"), "sha256", a.sums)
+    + "</div><p><a href=\"https://github.com/beyip/frt/releases\" rel=\"noopener\">"+t("all_releases")+"</a></p>";
+  document.getElementById("downloadList").innerHTML = html;
+}
+
+let current = FALLBACK;
+
+function normalizeRelease(d){
+  return {
+    name: d.name || d.tag_name,
+    tag: d.tag_name,
+    date: (d.published_at || "").slice(0,10),
+    body: d.body || "",
+    assets: (d.assets || []).map(a => ({name: a.name, url: a.browser_download_url, size: a.size}))
+  };
+}
+
+async function loadRelease(){
+  const status = document.getElementById("releaseStatus");
+  status.textContent = "";
+  try {
+    const res = await fetch("https://api.github.com/repos/beyip/frt/releases/latest", {headers:{Accept:"application/vnd.github+json"}});
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    current = normalizeRelease(data);
+    status.textContent = t("status_live");
+  } catch (e){
+    current = FALLBACK;
+    status.textContent = t("status_fallback");
+  }
+  showRelease(current);
+}
+
+/* start */
+renderStatic();
+showRelease(FALLBACK);
+loadRelease();
+</script>
+</body>
+</html>
